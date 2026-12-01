@@ -4,21 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Audiobook Collection — Self-hosted audiobook player</title>
-  <meta name="description" content="Browse and play a personal audiobook collection organised by Genre, Author and Series. Self-hosted, Docker, MIT license.">
+  <meta name="description" content="Your audiobook library, running on your hardware. No subscriptions, no cloud, no lock-in. Browse, play, and track everything you own.">
   <link rel="icon" href="https://raw.githubusercontent.com/Starf0x/my-audiobook-collection/main/public/icon.svg" type="image/svg+xml">
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=Figtree:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Figtree:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
-    /* Hallmark · v2.0.0 · ribbon two-in-the-morning · build: website/index.html · genre: atmospheric · job: get (Docker pull / GitHub star) · hero: Stage · sig: app shelf with auto-coloured covers · shape: Feature Stack · nav: edge-aligned · footer: colophon · imagery: slots (product) · deal: manual · theme: Ribbon (audio, listen, night — audiobook self-hosted app) */
-    /* inferences: audience self-hosters/Unraid; tone dark-atmospheric; action Docker pull */
-
     :root {
-      /* Ribbon — two-in-the-morning colourway */
       --color-paper:        oklch(13.2% 0.022 258);
       --color-paper-2:      oklch(16.4% 0.022 258);
       --color-paper-3:      oklch(20.5% 0.022 258);
       --color-ink:          oklch(93.5% 0.012 85);
       --color-ink-2:        oklch(82% 0.016 85);
       --color-muted:        oklch(72% 0.02 255);
+      --color-muted-2:      oklch(60% 0.018 255);
       --color-rule:         oklch(27% 0.025 258);
       --color-rule-2:       oklch(22% 0.022 258);
       --color-accent:       oklch(82% 0.095 68);
@@ -26,28 +23,24 @@
       --color-accent-ink:   oklch(18% 0.03 62);
       --color-focus:        oklch(82% 0.095 68);
       --color-glow-a:       oklch(44% 0.012 255 / 0.35);
-      --color-glow-b:       oklch(82% 0.095 68 / 0.05);
+      --color-glow-b:       oklch(82% 0.095 68 / 0.06);
       --color-glow-c:       oklch(44% 0.012 255 / 0.18);
       --color-nav-bg:       oklch(13.2% 0.022 258 / 0.92);
-      --metal-hi:           oklch(44% 0.012 255);
-      --metal-lo:           oklch(25% 0.014 255);
+      --color-green:        oklch(76% 0.14 155);
+      --color-green-soft:   oklch(26% 0.06 155);
       --edge-light:         inset 0 1px 0 oklch(100% 0 0 / 0.08);
       --shadow-part:        0 1px 0 oklch(0% 0 0 / 0.45), 0 10px 18px -6px oklch(0% 0 0 / 0.5);
       --shadow-panel:       0 1px 0 oklch(0% 0 0 / 0.3), 0 24px 48px -16px oklch(0% 0 0 / 0.65);
       --font-display:       "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
       --font-body:          "Figtree", ui-sans-serif, system-ui, sans-serif;
       --font-mono:          "JetBrains Mono", ui-monospace, monospace;
-
-      /* Scale */
-      --text-display:       clamp(44px, 5.8vw, 84px);
-      --text-display-s:     clamp(32px, 4.2vw, 60px);
-      --text-section:       clamp(28px, 3.6vw, 52px);
-      --text-title:         25px;
-      --text-lead:          clamp(16px, 1.5vw, 21px);
+      --text-display:       clamp(42px, 5.4vw, 80px);
+      --text-display-s:     clamp(30px, 4vw, 56px);
+      --text-section:       clamp(26px, 3.4vw, 48px);
+      --text-title:         22px;
+      --text-lead:          clamp(16px, 1.5vw, 20px);
       --text-md:            16px;
       --text-sm:            14px;
-
-      /* Spacing */
       --space-xs:           8px;
       --space-sm:           12px;
       --space-md:           16px;
@@ -55,18 +48,15 @@
       --space-xl:           40px;
       --space-2xl:          64px;
       --space-3xl:          96px;
-      --section-gap-s:      120px;
-      --section-gap:        144px;
-      --section-gap-l:      176px;
-
-      /* Layout */
-      --container:          1440px;
+      --section-gap-s:      100px;
+      --section-gap:        128px;
+      --container:          1360px;
       --gutter:             64px;
-      --gap-columns:        32px;
       --radius-card:        20px;
+      --radius-sm:          10px;
       --radius-part:        6px;
       --radius-pill:        999px;
-      --tracking-display:   -0.035em;
+      --tracking-display:   -0.03em;
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -92,7 +82,6 @@
     }
 
     p { max-width: 72ch; }
-
     a { color: inherit; }
 
     :focus-visible {
@@ -101,7 +90,6 @@
       border-radius: var(--radius-part);
     }
 
-    /* Container */
     .container {
       max-width: var(--container);
       margin-inline: auto;
@@ -122,7 +110,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 64px;
+      height: 60px;
     }
 
     .nav__wordmark {
@@ -133,8 +121,6 @@
       text-decoration: none;
       letter-spacing: -0.02em;
     }
-
-    .nav__wordmark:hover { color: var(--color-ink); }
 
     .nav__links {
       display: flex;
@@ -147,9 +133,32 @@
       font-size: var(--text-sm);
       color: var(--color-muted);
       text-decoration: none;
+      transition: color .15s;
     }
 
     .nav__links a:hover { color: var(--color-ink); }
+
+    .nav__badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--color-green);
+      background: var(--color-green-soft);
+      border: 1px solid oklch(76% 0.14 155 / 0.25);
+      border-radius: var(--radius-pill);
+      padding: 3px 10px;
+    }
+
+    .nav__badge::before {
+      content: "";
+      display: block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--color-green);
+    }
 
     /* BUTTONS */
     .btn {
@@ -171,18 +180,30 @@
       text-decoration: none;
       white-space: nowrap;
       cursor: pointer;
+      transition: background .15s, border-color .15s;
     }
 
     .btn:active { transform: translateY(1px); }
+    .btn:hover { border-color: oklch(40% 0.03 258); }
 
     .btn--primary {
       background: var(--color-accent);
       border-color: oklch(76% 0.085 68);
       color: var(--color-accent-ink);
-      box-shadow: var(--edge-light), 0 2px 12px -2px oklch(82% 0.095 68 / 0.4), var(--shadow-part);
+      box-shadow: var(--edge-light), 0 2px 16px -2px oklch(82% 0.095 68 / 0.45), var(--shadow-part);
+      font-weight: 600;
     }
 
-    .btn--primary:hover { background: oklch(86% 0.095 68); }
+    .btn--primary:hover {
+      background: oklch(87% 0.095 68);
+      border-color: oklch(80% 0.09 68);
+    }
+
+    .btn--lg {
+      min-height: 58px;
+      padding: 0 32px;
+      font-size: 15px;
+    }
 
     /* HERO */
     .hero {
@@ -205,9 +226,21 @@
       grid-template-columns: 5fr 7fr;
       gap: var(--space-3xl);
       align-items: center;
-      min-height: calc(100dvh - 64px);
+      min-height: calc(100dvh - 60px);
       padding-block: var(--space-3xl);
       position: relative;
+    }
+
+    .hero__eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-accent);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: var(--space-lg);
     }
 
     .hero h1 {
@@ -216,18 +249,43 @@
       margin-bottom: var(--space-lg);
     }
 
+    .hero h1 em {
+      font-style: italic;
+      color: var(--color-accent);
+    }
+
     .hero__lead {
       font-size: var(--text-lead);
       color: var(--color-muted);
-      line-height: 1.55;
-      max-width: 44ch;
-      margin-bottom: var(--space-2xl);
+      line-height: 1.6;
+      max-width: 42ch;
+      margin-bottom: var(--space-xl);
     }
 
     .hero__actions {
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-md);
+      margin-bottom: var(--space-xl);
+    }
+
+    .hero__proof {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-lg);
+    }
+
+    .hero__proof-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: var(--text-sm);
+      color: var(--color-muted-2);
+    }
+
+    .hero__proof-item svg {
+      flex-shrink: 0;
+      opacity: 0.65;
     }
 
     .hero__visual {
@@ -249,6 +307,56 @@
       object-fit: cover;
       object-position: top left;
       display: block;
+    }
+
+    /* PILLARS */
+    .pillars {
+      border-top: 1px solid var(--color-rule);
+      border-bottom: 1px solid var(--color-rule);
+      background: var(--color-paper-2);
+    }
+
+    .pillars__inner {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      divide-x: 1px solid var(--color-rule);
+    }
+
+    .pillar {
+      padding: var(--space-xl) var(--space-2xl);
+      border-right: 1px solid var(--color-rule);
+    }
+
+    .pillar:last-child { border-right: none; }
+
+    .pillar__icon {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-sm);
+      background: var(--color-accent-soft);
+      border: 1px solid oklch(82% 0.095 68 / 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: var(--space-md);
+      color: var(--color-accent);
+    }
+
+    .pillar__label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--color-muted-2);
+      margin-bottom: 4px;
+    }
+
+    .pillar__value {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--color-ink);
+      letter-spacing: -0.02em;
     }
 
     /* SHOWCASE */
@@ -306,43 +414,49 @@
       margin-top: var(--space-md);
     }
 
-    .feature-list {
-      border-top: 1px solid var(--color-rule);
-    }
-
-    .feature-row {
+    .feature-grid {
       display: grid;
-      grid-template-columns: 1fr 2fr;
-      gap: var(--space-2xl);
-      padding-block: var(--space-2xl);
-      border-bottom: 1px solid var(--color-rule);
-      align-items: start;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-lg);
     }
 
-    .feature-row h3 {
+    .feature-card {
+      padding: var(--space-xl);
+      background: var(--color-paper-2);
+      border: 1px solid var(--color-rule);
+      border-radius: var(--radius-card);
+      transition: border-color .2s;
+    }
+
+    .feature-card:hover {
+      border-color: oklch(40% 0.03 258);
+    }
+
+    .feature-card__icon {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-sm);
+      background: var(--color-accent-soft);
+      border: 1px solid oklch(82% 0.095 68 / 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: var(--space-lg);
+      color: var(--color-accent);
+    }
+
+    .feature-card h3 {
       font-family: var(--font-display);
-      font-weight: 400;
+      font-weight: 500;
       font-size: var(--text-title);
       color: var(--color-ink);
-    }
-
-    .feature-row__label {
-      display: inline-block;
-      font-family: var(--font-body);
-      font-weight: 500;
-      font-size: 12px;
-      color: var(--color-muted);
-      border: 1px solid var(--color-rule);
-      border-radius: var(--radius-pill);
-      padding: 2px 10px;
       margin-bottom: var(--space-sm);
-      letter-spacing: 0;
     }
 
-    .feature-row p {
-      font-size: var(--text-md);
+    .feature-card p {
+      font-size: 15px;
       color: var(--color-muted);
-      max-width: 56ch;
+      line-height: 1.65;
     }
 
     /* INTEGRATION */
@@ -358,6 +472,15 @@
       align-items: center;
     }
 
+    .integration__eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--color-accent);
+      margin-bottom: var(--space-md);
+    }
+
     .integration__text h2 {
       font-size: var(--text-section);
     }
@@ -367,6 +490,33 @@
       color: var(--color-muted);
       margin-top: var(--space-md);
       max-width: 44ch;
+    }
+
+    .integration__bullets {
+      list-style: none;
+      margin-top: var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .integration__bullets li {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      font-size: 15px;
+      color: var(--color-muted);
+    }
+
+    .integration__bullets li::before {
+      content: "";
+      display: block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--color-accent);
+      margin-top: 8px;
+      flex-shrink: 0;
     }
 
     .integration__cta {
@@ -395,41 +545,56 @@
       padding-block: var(--section-gap);
     }
 
-    .steps-grid {
+    .install__grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: 1fr 1fr;
       gap: var(--space-2xl);
-      list-style: none;
+      align-items: start;
       margin-top: var(--space-2xl);
     }
 
+    .install__steps {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xl);
+    }
+
     .step {
-      padding-top: var(--space-xl);
-      border-top: 1px solid var(--color-rule);
+      display: flex;
+      gap: var(--space-lg);
+      align-items: flex-start;
     }
 
     .step__num {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--color-rule);
+      background: var(--color-paper-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
       font-family: var(--font-display);
-      font-weight: 400;
-      font-size: var(--text-display-s);
-      color: var(--color-rule);
-      line-height: 1;
-      margin-bottom: var(--space-xl);
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--color-muted);
+      margin-top: 2px;
     }
 
-    .step h3 {
+    .step__body h3 {
       font-family: var(--font-display);
-      font-weight: 400;
-      font-size: var(--text-title);
-      margin-bottom: var(--space-sm);
+      font-weight: 500;
+      font-size: 18px;
+      margin-bottom: 4px;
     }
 
-    .step p {
-      font-size: var(--text-md);
+    .step__body p {
+      font-size: 15px;
       color: var(--color-muted);
     }
 
-    .step code {
+    .step__body code {
       font-family: var(--font-mono);
       font-size: 13px;
       color: var(--color-accent);
@@ -437,6 +602,111 @@
       border-radius: 4px;
       padding: 2px 6px;
     }
+
+    .install__code-block {
+      background: var(--color-paper-2);
+      border: 1px solid var(--color-rule);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+    }
+
+    .code-block__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-md) var(--space-lg);
+      border-bottom: 1px solid var(--color-rule-2);
+    }
+
+    .code-block__title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--color-muted-2);
+    }
+
+    .code-block__copy {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--color-muted);
+      background: none;
+      border: 1px solid var(--color-rule-2);
+      border-radius: var(--radius-pill);
+      padding: 4px 12px;
+      cursor: pointer;
+      transition: color .15s, border-color .15s;
+    }
+
+    .code-block__copy:hover { color: var(--color-ink); border-color: var(--color-rule); }
+    .code-block__copy.copied { color: var(--color-green); border-color: var(--color-green-soft); }
+
+    .code-block__pre {
+      padding: var(--space-lg);
+      overflow-x: auto;
+    }
+
+    .code-block__pre code {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.8;
+      color: var(--color-ink-2);
+    }
+
+    .code-block__pre .token-comment { color: var(--color-muted-2); }
+    .code-block__pre .token-key { color: var(--color-accent); }
+    .code-block__pre .token-value { color: oklch(78% 0.11 165); }
+
+    /* CTA BAND */
+    .cta-band {
+      padding-block: var(--section-gap-s);
+      background: var(--color-paper-2);
+      border-top: 1px solid var(--color-rule);
+      border-bottom: 1px solid var(--color-rule);
+      text-align: center;
+    }
+
+    .cta-band h2 {
+      font-size: var(--text-display-s);
+      max-width: 18ch;
+      margin-inline: auto;
+      margin-bottom: var(--space-lg);
+    }
+
+    .cta-band .lead {
+      font-size: var(--text-lead);
+      color: var(--color-muted);
+      max-width: 50ch;
+      margin-inline: auto;
+      margin-bottom: var(--space-xl);
+    }
+
+    .cta-band__actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+    }
+
+    .cta-band__links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: var(--space-xl);
+      margin-top: var(--space-xl);
+    }
+
+    .cta-band__links a {
+      font-size: var(--text-sm);
+      color: var(--color-muted-2);
+      text-decoration: none;
+      transition: color .15s;
+    }
+
+    .cta-band__links a:hover { color: var(--color-ink); }
 
     /* FOOTER */
     .footer {
@@ -471,6 +741,7 @@
       font-size: var(--text-sm);
       color: var(--color-muted);
       text-decoration: none;
+      transition: color .15s;
     }
 
     .footer__links a:hover { color: var(--color-ink); }
@@ -487,6 +758,9 @@
     /* RESPONSIVE */
     @media (max-width: 1024px) {
       :root { --gutter: 40px; }
+      .pillars__inner { grid-template-columns: repeat(2, 1fr); }
+      .pillar { border-bottom: 1px solid var(--color-rule); }
+      .feature-grid { grid-template-columns: repeat(2, 1fr); }
     }
 
     @media (max-width: 768px) {
@@ -498,6 +772,7 @@
       }
 
       .nav__links { gap: var(--space-lg); }
+      .nav__badge { display: none; }
       .nav__links li:first-child { display: none; }
 
       .hero__inner {
@@ -509,26 +784,25 @@
 
       .hero__visual { order: -1; }
 
+      .pillars__inner { grid-template-columns: 1fr 1fr; }
+
       .showcase__grid { grid-template-columns: 1fr; }
 
-      .feature-row {
-        grid-template-columns: 1fr;
-        gap: var(--space-md);
-      }
+      .feature-grid { grid-template-columns: 1fr; }
 
       .integration__inner { grid-template-columns: 1fr; }
       .integration__visual { order: -1; }
 
-      .steps-grid { grid-template-columns: 1fr; }
+      .install__grid { grid-template-columns: 1fr; }
+
+      .cta-band h2 { max-width: 100%; }
 
       .footer__inner { flex-direction: column; align-items: flex-start; }
     }
 
-    /* Reduced motion */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
       }
     }
@@ -542,22 +816,39 @@
       <ul class="nav__links">
         <li><a href="#features">Features</a></li>
         <li><a href="#install">Install</a></li>
-        <li><a href="https://github.com/Starf0x/my-audiobook-collection" rel="noopener noreferrer">GitHub</a></li>
+        <li><span class="nav__badge">MIT · Free forever</span></li>
+        <li><a href="https://github.com/Starf0x/my-audiobook-collection" rel="noopener noreferrer">GitHub ↗</a></li>
       </ul>
     </div>
   </nav>
 
   <main>
 
+    <!-- HERO -->
     <section class="hero">
       <div class="hero__bg" aria-hidden="true"></div>
       <div class="container hero__inner">
         <div class="hero__text">
-          <h1>Your audiobooks.<br>Your server.</h1>
-          <p class="hero__lead">Browse and play a personal audiobook collection organised by Genre, Author and Series — self-hosted, no cloud required.</p>
+          <div class="hero__eyebrow">Self-hosted · Open source</div>
+          <h1>Your library.<br><em>Your rules.</em></h1>
+          <p class="hero__lead">Stop renting access to your own audiobooks. Run a beautiful player on your hardware — works with Unraid, Synology or any Docker host. No subscription, no account, no data leaving your home.</p>
           <div class="hero__actions">
-            <a href="https://hub.docker.com/r/starf0x/my-audiobook-collection" class="btn btn--primary" rel="noopener noreferrer">Get on Docker Hub</a>
-            <a href="https://github.com/Starf0x/my-audiobook-collection" class="btn" rel="noopener noreferrer">View on GitHub</a>
+            <a href="#install" class="btn btn--primary btn--lg">Get started free ↓</a>
+            <a href="https://github.com/Starf0x/my-audiobook-collection" class="btn btn--lg" rel="noopener noreferrer">View on GitHub</a>
+          </div>
+          <div class="hero__proof">
+            <span class="hero__proof-item">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1l1.5 3h3.2l-2.6 1.9 1 3L7 7.1 3.9 8.9l1-3L2.3 4H5.5L7 1z" fill="currentColor"/></svg>
+              Open source, MIT license
+            </span>
+            <span class="hero__proof-item">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="1" y="4" width="12" height="8" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M4 4V3a3 3 0 016 0v1" stroke="currentColor" stroke-width="1.3"/></svg>
+              100% private · nothing phoned home
+            </span>
+            <span class="hero__proof-item">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.3"/><path d="M7 4.5v3l2 1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+              Running since v1.0 · 20+ releases
+            </span>
           </div>
         </div>
         <div class="hero__visual">
@@ -565,7 +856,6 @@
             <img
               src="https://raw.githubusercontent.com/Starf0x/my-audiobook-collection/main/docs/shelf.png"
               alt="My Audiobook Collection — three-column shelf view showing genres, authors and books"
-              data-slot="hero"
               fetchpriority="high"
               width="1120"
               height="700"
@@ -575,6 +865,43 @@
       </div>
     </section>
 
+    <!-- PILLARS -->
+    <div class="pillars">
+      <div class="container">
+        <div class="pillars__inner">
+          <div class="pillar">
+            <div class="pillar__icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 4h12M3 9h12M3 14h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+            <div class="pillar__label">Organisation</div>
+            <div class="pillar__value">Genre · Author · Series</div>
+          </div>
+          <div class="pillar">
+            <div class="pillar__icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.5"/><path d="M7 6.5l5 2.5-5 2.5V6.5z" fill="currentColor"/></svg>
+            </div>
+            <div class="pillar__label">Player</div>
+            <div class="pillar__value">Position saved · Multi-user</div>
+          </div>
+          <div class="pillar">
+            <div class="pillar__icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 2l1.8 3.6L15 6.5l-3 2.9.7 4.1L9 11.5l-3.7 2 .7-4.1L3 6.5l4.2-.9L9 2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="pillar__label">Metadata</div>
+            <div class="pillar__value">Auto-tagged from Google Books</div>
+          </div>
+          <div class="pillar">
+            <div class="pillar__icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="2" y="6" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M5 6V5a4 4 0 018 0v1" stroke="currentColor" stroke-width="1.5"/></svg>
+            </div>
+            <div class="pillar__label">Platform</div>
+            <div class="pillar__value">Docker · Unraid · Any host</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHOWCASE SCREENSHOTS -->
     <section class="showcase">
       <div class="container">
         <div class="showcase__grid">
@@ -582,7 +909,6 @@
             <img
               src="https://raw.githubusercontent.com/Starf0x/my-audiobook-collection/main/docs/cover-days.png"
               alt="Book covers with automatically generated colour — the hue rotates 37 degrees each day"
-              data-slot="covers"
               loading="lazy"
               width="1120"
               height="700"
@@ -592,7 +918,6 @@
             <img
               src="https://raw.githubusercontent.com/Starf0x/my-audiobook-collection/main/docs/phone.png"
               alt="My Audiobook Collection on a phone — single-column step-through view below 720 px"
-              data-slot="phone"
               loading="lazy"
               width="390"
               height="844"
@@ -602,66 +927,81 @@
       </div>
     </section>
 
+    <!-- FEATURES -->
     <section class="features" id="features">
       <div class="container">
         <div class="section-head">
-          <h2>What it does</h2>
-          <p class="lead">Everything you need to run a private audiobook library on your own hardware.</p>
+          <h2>Everything in one place</h2>
+          <p class="lead">Built for people who collect audiobooks seriously — and want to actually manage them.</p>
         </div>
-        <div class="feature-list">
-          <div class="feature-row">
-            <div>
-              <span class="feature-row__label">tags</span>
-              <h3>Auto-tag from Google Books</h3>
+        <div class="feature-grid">
+          <div class="feature-card">
+            <div class="feature-card__icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 5h14M3 10h14M3 15h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
             </div>
-            <p>Looks up title, author, narrator and cover art for every book. Writes standard ID3 tags to your MP3 files so any player can read them. Works offline once tags are written.</p>
+            <h3>Auto-tag from Google Books</h3>
+            <p>Looks up title, author, narrator, cover art and writing standard ID3 tags directly into your MP3 files. Works offline once tags are written.</p>
           </div>
-          <div class="feature-row">
-            <div>
-              <span class="feature-row__label">series</span>
-              <h3>Series detection and tracking</h3>
+          <div class="feature-card">
+            <div class="feature-card__icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 2l2 4.5 5 .7-3.5 3.4.8 4.9L10 13l-4.3 2.5.8-4.9L3 7.2l5-.7L10 2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
             </div>
+            <h3>Series detection</h3>
             <p>Finds which series each book belongs to, in what order, and flags the volumes you have not heard yet. Missing volumes are looked up from Wikidata and Audible series pages.</p>
           </div>
-          <div class="feature-row">
-            <div>
-              <span class="feature-row__label">player</span>
-              <h3>Resume where you left off</h3>
+          <div class="feature-card">
+            <div class="feature-card__icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.5"/><path d="M10 6v5l3 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
             </div>
-            <p>Keeps your position in every book. The player bar shows a yellow thread across the full book. Multiple listeners each keep their own position with optional account support.</p>
+            <h3>Resume where you left off</h3>
+            <p>Your position is saved in every book. The player bar draws a golden thread across the full runtime. Multiple listeners each keep independent positions with optional accounts.</p>
           </div>
-          <div class="feature-row">
-            <div>
-              <span class="feature-row__label">levels</span>
-              <h3>Listening levels</h3>
+          <div class="feature-card">
+            <div class="feature-card__icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 10l4 4 8-8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
-            <p>Tracks books listened and awards levels from Rookie at 10 to Audio Legend Ultimate at 100. A small streak of colour on the covers is the only sign they are watched.</p>
+            <h3>Listening levels</h3>
+            <p>Tracks books listened and awards levels from Rookie to Audio Legend Ultimate. A small streak of colour on the covers is the only sign they are watched.</p>
           </div>
-          <div class="feature-row">
-            <div>
-              <span class="feature-row__label">convert</span>
-              <h3>Converts m4b and ogg</h3>
+          <div class="feature-card">
+            <div class="feature-card__icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="3" y="4" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M7 4V3a1 1 0 012 0v1M11 4V3a1 1 0 012 0v1" stroke="currentColor" stroke-width="1.5"/></svg>
             </div>
-            <p>Drop audiobooks in .m4b or .ogg into an import folder. The app converts them to MP3 in the background using ffmpeg and places them in the right folder automatically.</p>
+            <h3>Import &amp; convert</h3>
+            <p>Drop .m4b or .ogg files into your import folder. The app converts them to MP3 in the background using ffmpeg and places them in the correct subfolder automatically.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-card__icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M17 10a7 7 0 11-14 0 7 7 0 0114 0z" stroke="currentColor" stroke-width="1.5"/><path d="M13 10a3 3 0 11-6 0 3 3 0 016 0z" fill="currentColor" opacity=".4"/></svg>
+            </div>
+            <h3>Genre &amp; popularity</h3>
+            <p>Organise your library into custom genres with drag-to-reorder. Covers show GoodReads popularity stars so you can spot the crowd-pleasers at a glance.</p>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- INTEGRATION -->
     <section class="integration">
       <div class="container integration__inner">
         <div class="integration__text">
-          <h2>Works with Home Assistant</h2>
-          <p class="lead">Exposes sensors for the current book, chapter position and volume — ready for automations, dashboards and media card widgets.</p>
+          <div class="integration__eyebrow">Home Assistant</div>
+          <h2>Your smart home knows what you're listening to</h2>
+          <p class="lead">Native Home Assistant integration — exposes real-time sensors for the current book, chapter position and volume.</p>
+          <ul class="integration__bullets">
+            <li>Automate your lights and speakers from the book you are playing</li>
+            <li>Show current progress in any HA dashboard</li>
+            <li>Trigger speakers to resume from your button automations</li>
+            <li>Compatible with Mushroom cards and card-mod</li>
+          </ul>
           <div class="integration__cta">
-            <a href="https://github.com/Starf0x/my-audiobook-collection/blob/main/docs/home-assistant.md" class="btn" rel="noopener noreferrer">Read the guide</a>
+            <a href="https://github.com/Starf0x/my-audiobook-collection/blob/main/docs/home-assistant.md" class="btn" rel="noopener noreferrer">Read the HA guide ↗</a>
           </div>
         </div>
         <div class="integration__visual">
           <img
             src="https://raw.githubusercontent.com/Starf0x/my-audiobook-collection/main/docs/ha-page.png"
             alt="Home Assistant page showing audiobook sensors and media controls"
-            data-slot="ha"
             loading="lazy"
             width="800"
             height="600"
@@ -670,28 +1010,80 @@
       </div>
     </section>
 
+    <!-- INSTALL -->
     <section class="install" id="install">
       <div class="container">
         <div class="section-head">
           <h2>Up in three steps</h2>
+          <p class="lead">No configuration wizard, no cloud account. Pull the image, point it at your files, open the app.</p>
         </div>
-        <ol class="steps-grid">
-          <li class="step">
-            <div class="step__num" aria-hidden="true">1</div>
-            <h3>Pull the image</h3>
-            <p>Run <code>docker compose up -d</code> using the template from GitHub. The image is at <code>starf0x/my-audiobook-collection</code> on Docker Hub.</p>
-          </li>
-          <li class="step">
-            <div class="step__num" aria-hidden="true">2</div>
-            <h3>Mount your collection</h3>
-            <p>Point <code>/audiobooks</code> at your share and <code>/import</code> at a drop folder. Set <code>PUID</code> and <code>PGID</code> to match your share owner so it can read your files.</p>
-          </li>
-          <li class="step">
-            <div class="step__num" aria-hidden="true">3</div>
-            <h3>Open the app</h3>
-            <p>Navigate to port <code>8523</code>. The app scans your collection on first run and shows your books within seconds. No sign-up required.</p>
-          </li>
-        </ol>
+        <div class="install__grid">
+          <div class="install__steps">
+            <div class="step">
+              <div class="step__num" aria-hidden="true">1</div>
+              <div class="step__body">
+                <h3>Pull the image</h3>
+                <p>The image is <code>starf0x/my-audiobook-collection</code> on Docker Hub. Use the compose file from GitHub or the Unraid Community Applications template.</p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step__num" aria-hidden="true">2</div>
+              <div class="step__body">
+                <h3>Mount your collection</h3>
+                <p>Map <code>/audiobooks</code> to your share and <code>/import</code> to a drop folder. Set <code>PUID</code>/<code>PGID</code> to match your share owner.</p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step__num" aria-hidden="true">3</div>
+              <div class="step__body">
+                <h3>Open the app</h3>
+                <p>Navigate to port <code>8523</code>. The app scans your collection on first run and shows your books within seconds. No sign-up required.</p>
+              </div>
+            </div>
+          </div>
+          <div class="install__code-block">
+            <div class="code-block__header">
+              <span class="code-block__title">docker-compose.yml</span>
+              <button class="code-block__copy" id="copyBtn" onclick="copyCompose()" type="button">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.2"/><path d="M1 8V1h7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Copy
+              </button>
+            </div>
+            <div class="code-block__pre">
+              <code id="composeCode"><span class="token-key">services:</span>
+  <span class="token-key">audiobooks:</span>
+    <span class="token-key">image:</span> <span class="token-value">starf0x/my-audiobook-collection:latest</span>
+    <span class="token-key">container_name:</span> <span class="token-value">my-audiobook-collection</span>
+    <span class="token-key">environment:</span>
+      - <span class="token-value">PUID=1000</span>
+      - <span class="token-value">PGID=1000</span>
+    <span class="token-key">volumes:</span>
+      - <span class="token-value">/your/audiobooks:/audiobooks</span>
+      - <span class="token-value">/your/import:/import</span>
+      - <span class="token-value">./data:/data</span>
+    <span class="token-key">ports:</span>
+      - <span class="token-value">"8523:8523"</span>
+    <span class="token-key">restart:</span> <span class="token-value">unless-stopped</span></code>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA BAND -->
+    <section class="cta-band">
+      <div class="container">
+        <h2>Your collection deserves a home</h2>
+        <p class="lead">Free, open source, and running on your hardware. No subscription needed, no cloud middleman.</p>
+        <div class="cta-band__actions">
+          <a href="https://hub.docker.com/r/starf0x/my-audiobook-collection" class="btn btn--primary btn--lg" rel="noopener noreferrer">Get on Docker Hub</a>
+          <a href="https://github.com/Starf0x/my-audiobook-collection" class="btn btn--lg" rel="noopener noreferrer">View on GitHub</a>
+        </div>
+        <div class="cta-band__links">
+          <a href="https://github.com/Starf0x/my-audiobook-collection/blob/main/docs/home-assistant.md" rel="noopener noreferrer">Home Assistant guide</a>
+          <a href="https://github.com/Starf0x/my-audiobook-collection/releases" rel="noopener noreferrer">Changelog</a>
+          <a href="https://github.com/Starf0x/my-audiobook-collection/issues" rel="noopener noreferrer">Report an issue</a>
+        </div>
       </div>
     </section>
 
@@ -710,6 +1102,31 @@
       </div>
     </div>
   </footer>
+
+  <script>
+    function copyCompose() {
+      const raw = `services:
+  audiobooks:
+    image: starf0x/my-audiobook-collection:latest
+    container_name: my-audiobook-collection
+    environment:
+      - PUID=1000
+      - PGID=1000
+    volumes:
+      - /your/audiobooks:/audiobooks
+      - /your/import:/import
+      - ./data:/data
+    ports:
+      - "8523:8523"
+    restart: unless-stopped`;
+      navigator.clipboard.writeText(raw).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.textContent = 'Copied!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+      }).catch(() => {});
+    }
+  </script>
 
 </body>
 </html>
