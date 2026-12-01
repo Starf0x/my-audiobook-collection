@@ -42,8 +42,10 @@ body {
 }
 header {
   display: flex; align-items: center; gap: 8px; padding: 10px 16px;
-  background: linear-gradient(90deg, #171a21, #12141a); border-bottom: 1px solid var(--line);
-  box-shadow: 0 10px 26px -22px #000;
+  background: linear-gradient(90deg, rgba(23,26,33,.96), rgba(18,20,26,.96));
+  border-bottom: 1px solid rgba(255,255,255,.06);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 1px 0 rgba(255,255,255,.04), 0 10px 30px -18px #000;
 }
 header h1 { font-size: 16px; margin: 0; font-weight: 600; letter-spacing: .2px; cursor: pointer; }
 /* The app's own mark, where a headphones emoji used to be: the same drawing the
@@ -79,10 +81,13 @@ header h1 { font-size: 16px; margin: 0; font-weight: 600; letter-spacing: .2px; 
 button, select, input {
   font: inherit; color: var(--text); background: var(--panel2);
   border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px;
+  transition: filter .15s, background .15s, border-color .15s, box-shadow .15s;
 }
 button { cursor: pointer; background: var(--accent); border-color: transparent; font-weight: 600; }
-button:hover { filter: brightness(1.15); }
+button:hover { filter: brightness(1.18); }
+button:active { filter: brightness(.92); transform: scale(.98); }
 button.ghost { background: var(--panel2); font-weight: 500; }
+button.ghost:hover { background: var(--panel); border-color: rgba(255,255,255,.12); filter: none; }
 
 main { flex: 1; display: grid; grid-template-columns: 230px 260px 1fr; min-height: 0; }
 main > * { overflow-y: auto; border-right: 1px solid var(--line); padding-bottom: 24px; }
@@ -100,9 +105,10 @@ main ul { list-style: none; margin: 0; padding: 0 8px; }
 main li {
   display: flex; justify-content: space-between; gap: 8px; align-items: center;
   padding: 9px 12px; border-radius: 8px; cursor: pointer; color: var(--text);
+  transition: background .12s, color .12s;
 }
 main li:hover { background: var(--panel); }
-main li.active { background: var(--accent); color: #fff; }
+main li.active { background: var(--accent); color: #fff; box-shadow: 0 2px 10px -4px var(--accent); }
 main li .count { color: var(--dim); font-size: 12px; }
 main li.active .count { color: #e8e2ff; }
 
@@ -116,6 +122,11 @@ main li.active .count { color: #e8e2ff; }
   display: grid; grid-template-columns: 96px 1fr auto; gap: 14px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px;
   box-shadow: 0 1px 0 rgba(255,255,255,.02) inset, 0 6px 18px -16px #000;
+  transition: box-shadow .18s ease, border-color .18s;
+}
+.card:hover {
+  box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 16px 36px -18px #000, 0 0 0 1px rgba(255,255,255,.07);
+  border-color: rgba(255,255,255,.1);
 }
 /* The book a maintenance list sent you to. An author with forty books puts the
    right card somewhere in a wall of identical ones, so it says which it is for
@@ -130,7 +141,9 @@ main li.active .count { color: #e8e2ff; }
   0%, 60% { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
   100% { border-color: var(--line); box-shadow: 0 1px 0 rgba(255,255,255,.02) inset, 0 6px 18px -16px #000; }
 }
-.card img { width: 96px; height: 144px; object-fit: cover; border-radius: 6px; background: var(--panel2); }
+.card img { width: 96px; height: 144px; object-fit: cover; border-radius: 6px; background: var(--panel2);
+  box-shadow: 0 4px 14px -6px #000;
+}
 .card h3 { margin: 0 0 4px; font-size: 15px; }
 .card .sub { color: var(--dim); font-size: 12.5px; }
 .card .desc {
@@ -148,8 +161,9 @@ main li.active .count { color: #e8e2ff; }
 
 footer {
   display: flex; align-items: center; gap: 12px; padding: 10px 16px;
-  background: var(--panel); border-top: 1px solid var(--line);
-  box-shadow: 0 -10px 26px -22px #000;
+  background: rgba(22,25,31,.96); border-top: 1px solid rgba(255,255,255,.06);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 -1px 0 rgba(255,255,255,.04), 0 -10px 30px -18px #000;
 }
 footer img { width: 36px; height: 54px; border-radius: 4px; object-fit: cover; background: var(--panel2); }
 footer .meta { min-width: 200px; display: flex; flex-direction: column; }
@@ -233,10 +247,11 @@ footer #pClose:hover { color: var(--text); }
 }
 
 dialog {
-  background: var(--panel); color: var(--text); border: 1px solid var(--line);
-  border-radius: 14px; padding: 20px; width: min(620px, 92vw);
+  background: var(--panel); color: var(--text); border: 1px solid rgba(255,255,255,.08);
+  border-radius: 16px; padding: 20px; width: min(620px, 92vw);
+  box-shadow: 0 24px 60px -18px #000, 0 0 0 1px rgba(255,255,255,.04) inset;
 }
-dialog::backdrop { background: #000a; }
+dialog::backdrop { background: rgba(0,0,0,.72); backdrop-filter: blur(4px); }
 dialog h2 { margin: 0 0 14px; font-size: 17px; }
 dialog label { display: block; margin: 14px 0 6px; font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
 dialog input, dialog textarea { width: 100%; font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; resize: vertical; }
@@ -388,8 +403,14 @@ body.maintenance main { grid-template-columns: 230px 1fr; }
 .tiles { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; }
 .tile { flex: 0 0 auto; width: 104px; cursor: pointer; position: relative; }
 .tile img { display: block; width: 104px; height: 156px; object-fit: cover; border-radius: 8px;
-  background: var(--panel2); border: 1px solid var(--line); }
-.tile:hover img { border-color: var(--accent); }
+  background: var(--panel2); border: 1px solid var(--line);
+  transition: box-shadow .18s ease, border-color .15s;
+  box-shadow: 0 4px 14px -6px #000;
+}
+.tile:hover img {
+  border-color: var(--accent);
+  box-shadow: 0 10px 28px -10px #000, 0 0 16px -6px var(--glow1);
+}
 .tile .t { margin-top: 7px; font-size: 12.5px; line-height: 1.3;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tile .a { color: var(--dim); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1119,8 +1140,9 @@ body.now-playing { height: 100dvh; overflow: hidden; display: flex; flex-directi
    cropping somebody's artwork to fit a square. */
 .now-cover { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; width: 100%; }
 .now-cover img {
-  max-height: 100%; max-width: 100%; border-radius: 12px; object-fit: contain;
-  box-shadow: 0 24px 60px -30px #000;
+  max-height: 100%; max-width: 100%; border-radius: 16px; object-fit: contain;
+  box-shadow: 0 24px 60px -20px #000, 0 0 60px -20px var(--glow1);
+  transition: box-shadow .4s;
 }
 
 .now-what { width: 100%; text-align: center; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -1144,7 +1166,10 @@ body.now-playing { height: 100dvh; overflow: hidden; display: flex; flex-directi
 .now-transport #pPlay {
   width: 76px; height: 76px; border-radius: 50%; font-size: 26px; padding: 0;
   display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 24px -8px var(--accent); transition: transform .15s, box-shadow .15s, filter .15s;
 }
+.now-transport #pPlay:hover { box-shadow: 0 10px 32px -8px var(--accent); }
+.now-transport #pPlay:active { transform: scale(.93); }
 .now-transport .ghost {
   width: 52px; height: 52px; border-radius: 50%; font-size: 18px; padding: 0;
   display: flex; align-items: center; justify-content: center;
@@ -1202,3 +1227,55 @@ body.now-playing { height: 100dvh; overflow: hidden; display: flex; flex-directi
 #pWhereList .star { color: var(--dim); font-size: 16px; }
 #pWhereList .star.fav { color: #f5c518; }
 @media (max-width: 720px) { #player .where { display: none; } }
+
+/* --- visual polish additions ------------------------------------------------
+   Layered on top of the base styles, these add depth, motion and cohesion
+   without changing behaviour. */
+
+/* shelf title: a small gradient edge mark in today's accent pair */
+.shelf-title {
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.shelf-title::before {
+  content: ''; display: inline-block; width: 3px; height: 1em;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--tint1), var(--tint2));
+  flex: none;
+}
+
+/* tplay resume button: smooth state changes */
+.tile .tplay { transition: background .15s, filter .15s; }
+
+/* a smoother badge */
+.badge { transition: border-color .15s, color .15s; }
+
+/* hearted books: a warm pop when the heart is pressed */
+@keyframes heart-pop {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.35); }
+  70%  { transform: scale(.9); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card .cover .heart.on, .tile .heart.on { animation: heart-pop .3s ease-out; }
+}
+
+/* progress fill: a soft shimmer sweep */
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #progress .fill {
+    background: linear-gradient(90deg,
+      var(--tint1) 0%, var(--tint2) 40%, var(--tint1) 60%, var(--tint2) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 3s linear infinite;
+  }
+}
+
+/* col-title sticky head: sharper divider */
+.col-title { box-shadow: 0 1px 0 var(--line); }
+
+/* playing state footer button: glow */
+footer #pPlay.playing { box-shadow: 0 4px 18px -6px var(--accent); }
