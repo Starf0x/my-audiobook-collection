@@ -1,4 +1,14 @@
 services:
+  website:
+    image: starf0x/my-audiobook-collection-website:latest
+    build:
+      context: .
+      dockerfile: Dockerfile.website
+    container_name: my-audiobook-collection-website
+    ports:
+      - "8524:80"
+    restart: unless-stopped
+
   audiobooks:
     image: starf0x/my-audiobook-collection:latest
     container_name: my-audiobook-collection
