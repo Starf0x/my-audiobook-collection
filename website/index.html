@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Audiobook Collection — Self-hosted audiobook player</title>
+  <meta name="description" content="Browse and play a personal audiobook collection organised by Genre, Author and Series. Self-hosted, Docker, MIT license.">
+  <link rel="icon" href="../public/icon.svg" type="image/svg+xml">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=Figtree:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    /* Hallmark · v2.0.0 · ribbon two-in-the-morning · build: website/index.html · genre: atmospheric · job: get (Docker pull / GitHub star) · hero: Stage · sig: app shelf with auto-coloured covers · shape: Feature Stack · nav: edge-aligned · footer: colophon · imagery: slots (product) · deal: manual · theme: Ribbon (audio, listen, night — audiobook self-hosted app) */
+    /* inferences: audience self-hosters/Unraid; tone dark-atmospheric; action Docker pull */
+
+    :root {
+      /* Ribbon — two-in-the-morning colourway */
+      --color-paper:        oklch(13.2% 0.022 258);
+      --color-paper-2:      oklch(16.4% 0.022 258);
+      --color-paper-3:      oklch(20.5% 0.022 258);
+      --color-ink:          oklch(93.5% 0.012 85);
+      --color-ink-2:        oklch(82% 0.016 85);
+      --color-muted:        oklch(72% 0.02 255);
+      --color-rule:         oklch(27% 0.025 258);
+      --color-rule-2:       oklch(22% 0.022 258);
+      --color-accent:       oklch(82% 0.095 68);
+      --color-accent-soft:  oklch(28% 0.06 65);
+      --color-accent-ink:   oklch(18% 0.03 62);
+      --color-focus:        oklch(82% 0.095 68);
+      --color-glow-a:       oklch(44% 0.012 255 / 0.35);
+      --color-glow-b:       oklch(82% 0.095 68 / 0.05);
+      --color-glow-c:       oklch(44% 0.012 255 / 0.18);
+      --color-nav-bg:       oklch(13.2% 0.022 258 / 0.92);
+      --metal-hi:           oklch(44% 0.012 255);
+      --metal-lo:           oklch(25% 0.014 255);
+      --edge-light:         inset 0 1px 0 oklch(100% 0 0 / 0.08);
+      --shadow-part:        0 1px 0 oklch(0% 0 0 / 0.45), 0 10px 18px -6px oklch(0% 0 0 / 0.5);
+      --shadow-panel:       0 1px 0 oklch(0% 0 0 / 0.3), 0 24px 48px -16px oklch(0% 0 0 / 0.65);
+      --font-display:       "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+      --font-body:          "Figtree", ui-sans-serif, system-ui, sans-serif;
+      --font-mono:          "JetBrains Mono", ui-monospace, monospace;
+
+      /* Scale */
+      --text-display:       clamp(44px, 5.8vw, 84px);
+      --text-display-s:     clamp(32px, 4.2vw, 60px);
+      --text-section:       clamp(28px, 3.6vw, 52px);
+      --text-title:         25px;
+      --text-lead:          clamp(16px, 1.5vw, 21px);
+      --text-md:            16px;
+      --text-sm:            14px;
+
+      /* Spacing */
+      --space-xs:           8px;
+      --space-sm:           12px;
+      --space-md:           16px;
+      --space-lg:           24px;
+      --space-xl:           40px;
+      --space-2xl:          64px;
+      --space-3xl:          96px;
+      --section-gap-s:      120px;
+      --section-gap:        144px;
+      --section-gap-l:      176px;
+
+      /* Layout */
+      --container:          1440px;
+      --gutter:             64px;
+      --gap-columns:        32px;
+      --radius-card:        20px;
+      --radius-part:        6px;
+      --radius-pill:        999px;
+      --tracking-display:   -0.035em;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { overflow-x: clip; }
+
+    body {
+      background: var(--color-paper);
+      color: var(--color-ink);
+      font-family: var(--font-body);
+      font-size: var(--text-md);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3 {
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-synthesis: none;
+      line-height: 1.04;
+      letter-spacing: var(--tracking-display);
+      overflow-wrap: break-word;
+      min-width: 0;
+    }
+
+    p { max-width: 72ch; }
+
+    a { color: inherit; }
+
+    :focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: 3px;
+      border-radius: var(--radius-part);
+    }
+
+    /* Container */
+    .container {
+      max-width: var(--container);
+      margin-inline: auto;
+      padding-inline: var(--gutter);
+    }
+
+    /* NAV */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--color-nav-bg);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--color-rule);
+    }
+
+    .nav__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+    }
+
+    .nav__wordmark {
+      font-family: var(--font-display);
+      font-weight: 500;
+      font-size: var(--text-sm);
+      color: var(--color-ink);
+      text-decoration: none;
+      letter-spacing: -0.02em;
+    }
+
+    .nav__wordmark:hover { color: var(--color-ink); }
+
+    .nav__links {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xl);
+      list-style: none;
+    }
+
+    .nav__links a {
+      font-size: var(--text-sm);
+      color: var(--color-muted);
+      text-decoration: none;
+    }
+
+    .nav__links a:hover { color: var(--color-ink); }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 52px;
+      padding: 0 var(--space-lg);
+      border: 1px solid var(--color-rule);
+      border-radius: var(--radius-pill);
+      background: linear-gradient(to bottom, var(--color-paper-2), var(--color-paper-3));
+      box-shadow: var(--edge-light), var(--shadow-part);
+      color: var(--color-ink);
+      font-family: var(--font-body);
+      font-weight: 500;
+      font-size: var(--text-sm);
+      line-height: 1;
+      text-decoration: none;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .btn:active { transform: translateY(1px); }
+
+    .btn--primary {
+      background: var(--color-accent);
+      border-color: oklch(76% 0.085 68);
+      color: var(--color-accent-ink);
+      box-shadow: var(--edge-light), 0 2px 12px -2px oklch(82% 0.095 68 / 0.4), var(--shadow-part);
+    }
+
+    .btn--primary:hover { background: oklch(86% 0.095 68); }
+
+    /* HERO */
+    .hero {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero__bg {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 55% 45% at 72% 60%, var(--color-glow-a) 0%, transparent 70%),
+        radial-gradient(ellipse 35% 55% at 82% 18%, var(--color-glow-b) 0%, transparent 50%),
+        radial-gradient(ellipse 70% 40% at 8% 85%, var(--color-glow-c) 0%, transparent 65%);
+      pointer-events: none;
+    }
+
+    .hero__inner {
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      gap: var(--space-3xl);
+      align-items: center;
+      min-height: calc(100dvh - 64px);
+      padding-block: var(--space-3xl);
+      position: relative;
+    }
+
+    .hero h1 {
+      font-size: var(--text-display);
+      color: var(--color-ink);
+      margin-bottom: var(--space-lg);
+    }
+
+    .hero__lead {
+      font-size: var(--text-lead);
+      color: var(--color-muted);
+      line-height: 1.55;
+      max-width: 44ch;
+      margin-bottom: var(--space-2xl);
+    }
+
+    .hero__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+    }
+
+    .hero__visual {
+      position: relative;
+    }
+
+    .hero__screen {
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      box-shadow: var(--edge-light), var(--shadow-panel);
+      background: var(--color-paper-2);
+      aspect-ratio: 16 / 10;
+      border: 1px solid var(--color-rule);
+    }
+
+    .hero__screen img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top left;
+      display: block;
+    }
+
+    /* SHOWCASE */
+    .showcase {
+      padding-block: var(--section-gap-s);
+    }
+
+    .showcase__grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .screen-card {
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      box-shadow: var(--shadow-panel);
+      background: var(--color-paper-2);
+      border: 1px solid var(--color-rule-2);
+    }
+
+    .screen-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .screen-card--wide { aspect-ratio: 16 / 10; }
+    .screen-card--phone {
+      aspect-ratio: 9 / 19;
+      border-radius: 32px;
+      max-width: 300px;
+      margin-inline: auto;
+    }
+
+    /* FEATURES */
+    .features {
+      padding-block: var(--section-gap);
+    }
+
+    .section-head {
+      margin-bottom: var(--space-2xl);
+    }
+
+    .section-head h2 {
+      font-size: var(--text-section);
+    }
+
+    .section-head .lead {
+      font-size: var(--text-lead);
+      color: var(--color-muted);
+      max-width: 52ch;
+      margin-top: var(--space-md);
+    }
+
+    .feature-list {
+      border-top: 1px solid var(--color-rule);
+    }
+
+    .feature-row {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: var(--space-2xl);
+      padding-block: var(--space-2xl);
+      border-bottom: 1px solid var(--color-rule);
+      align-items: start;
+    }
+
+    .feature-row h3 {
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: var(--text-title);
+      color: var(--color-ink);
+    }
+
+    .feature-row__label {
+      display: inline-block;
+      font-family: var(--font-body);
+      font-weight: 500;
+      font-size: 12px;
+      color: var(--color-muted);
+      border: 1px solid var(--color-rule);
+      border-radius: var(--radius-pill);
+      padding: 2px 10px;
+      margin-bottom: var(--space-sm);
+      letter-spacing: 0;
+    }
+
+    .feature-row p {
+      font-size: var(--text-md);
+      color: var(--color-muted);
+      max-width: 56ch;
+    }
+
+    /* INTEGRATION */
+    .integration {
+      background: var(--color-paper-2);
+      padding-block: var(--section-gap);
+    }
+
+    .integration__inner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-2xl);
+      align-items: center;
+    }
+
+    .integration__text h2 {
+      font-size: var(--text-section);
+    }
+
+    .integration__text .lead {
+      font-size: var(--text-lead);
+      color: var(--color-muted);
+      margin-top: var(--space-md);
+      max-width: 44ch;
+    }
+
+    .integration__cta {
+      margin-top: var(--space-xl);
+    }
+
+    .integration__visual {
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      background: var(--color-paper-3);
+      border: 1px solid var(--color-rule);
+      box-shadow: var(--shadow-panel);
+      aspect-ratio: 4 / 3;
+    }
+
+    .integration__visual img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top;
+      display: block;
+    }
+
+    /* INSTALL */
+    .install {
+      padding-block: var(--section-gap);
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-2xl);
+      list-style: none;
+      margin-top: var(--space-2xl);
+    }
+
+    .step {
+      padding-top: var(--space-xl);
+      border-top: 1px solid var(--color-rule);
+    }
+
+    .step__num {
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: var(--text-display-s);
+      color: var(--color-rule);
+      line-height: 1;
+      margin-bottom: var(--space-xl);
+    }
+
+    .step h3 {
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: var(--text-title);
+      margin-bottom: var(--space-sm);
+    }
+
+    .step p {
+      font-size: var(--text-md);
+      color: var(--color-muted);
+    }
+
+    .step code {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--color-accent);
+      background: oklch(82% 0.095 68 / 0.1);
+      border-radius: 4px;
+      padding: 2px 6px;
+    }
+
+    /* FOOTER */
+    .footer {
+      border-top: 1px solid var(--color-rule);
+      padding-block: var(--space-2xl);
+    }
+
+    .footer__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+    }
+
+    .footer__wordmark {
+      font-family: var(--font-display);
+      font-weight: 500;
+      font-size: var(--text-sm);
+      color: var(--color-muted);
+      text-decoration: none;
+      letter-spacing: -0.02em;
+    }
+
+    .footer__links {
+      display: flex;
+      gap: var(--space-xl);
+      list-style: none;
+    }
+
+    .footer__links a {
+      font-size: var(--text-sm);
+      color: var(--color-muted);
+      text-decoration: none;
+    }
+
+    .footer__links a:hover { color: var(--color-ink); }
+
+    .footer__legal {
+      font-size: var(--text-sm);
+      color: oklch(50% 0.015 255);
+      width: 100%;
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--color-rule-2);
+      margin-top: var(--space-md);
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 1024px) {
+      :root { --gutter: 40px; }
+    }
+
+    @media (max-width: 768px) {
+      :root {
+        --gutter: 24px;
+        --space-3xl: 56px;
+        --section-gap-s: 72px;
+        --section-gap: 88px;
+      }
+
+      .nav__links { gap: var(--space-lg); }
+      .nav__links li:first-child { display: none; }
+
+      .hero__inner {
+        grid-template-columns: 1fr;
+        min-height: auto;
+        padding-block: var(--space-2xl);
+        gap: var(--space-2xl);
+      }
+
+      .hero__visual { order: -1; }
+
+      .showcase__grid { grid-template-columns: 1fr; }
+
+      .feature-row {
+        grid-template-columns: 1fr;
+        gap: var(--space-md);
+      }
+
+      .integration__inner { grid-template-columns: 1fr; }
+      .integration__visual { order: -1; }
+
+      .steps-grid { grid-template-columns: 1fr; }
+
+      .footer__inner { flex-direction: column; align-items: flex-start; }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="container nav__inner">
+      <a href="#" class="nav__wordmark">My Audiobook Collection</a>
+      <ul class="nav__links">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#install">Install</a></li>
+        <li><a href="https://github.com/Starf0x/my-audiobook-collection" rel="noopener noreferrer">GitHub</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main>
+
+    <section class="hero">
+      <div class="hero__bg" aria-hidden="true"></div>
+      <div class="container hero__inner">
+        <div class="hero__text">
+          <h1>Your audiobooks.<br>Your server.</h1>
+          <p class="hero__lead">Browse and play a personal audiobook collection organised by Genre, Author and Series — self-hosted, no cloud required.</p>
+          <div class="hero__actions">
+            <a href="https://hub.docker.com/r/starf0x/my-audiobook-collection" class="btn btn--primary" rel="noopener noreferrer">Get on Docker Hub</a>
+            <a href="https://github.com/Starf0x/my-audiobook-collection" class="btn" rel="noopener noreferrer">View on GitHub</a>
+          </div>
+        </div>
+        <div class="hero__visual">
+          <div class="hero__screen">
+            <img
+              src="../docs/shelf.png"
+              alt="My Audiobook Collection — three-column shelf view showing genres, authors and books"
+              data-slot="hero"
+              fetchpriority="high"
+              width="1120"
+              height="700"
+            >
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="showcase">
+      <div class="container">
+        <div class="showcase__grid">
+          <div class="screen-card screen-card--wide">
+            <img
+              src="../docs/cover-days.png"
+              alt="Book covers with automatically generated colour — the hue rotates 37 degrees each day"
+              data-slot="covers"
+              loading="lazy"
+              width="1120"
+              height="700"
+            >
+          </div>
+          <div class="screen-card screen-card--phone">
+            <img
+              src="../docs/phone.png"
+              alt="My Audiobook Collection on a phone — single-column step-through view below 720 px"
+              data-slot="phone"
+              loading="lazy"
+              width="390"
+              height="844"
+            >
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="features" id="features">
+      <div class="container">
+        <div class="section-head">
+          <h2>What it does</h2>
+          <p class="lead">Everything you need to run a private audiobook library on your own hardware.</p>
+        </div>
+        <div class="feature-list">
+          <div class="feature-row">
+            <div>
+              <span class="feature-row__label">tags</span>
+              <h3>Auto-tag from Google Books</h3>
+            </div>
+            <p>Looks up title, author, narrator and cover art for every book. Writes standard ID3 tags to your MP3 files so any player can read them. Works offline once tags are written.</p>
+          </div>
+          <div class="feature-row">
+            <div>
+              <span class="feature-row__label">series</span>
+              <h3>Series detection and tracking</h3>
+            </div>
+            <p>Finds which series each book belongs to, in what order, and flags the volumes you have not heard yet. Missing volumes are looked up from Wikidata and Audible series pages.</p>
+          </div>
+          <div class="feature-row">
+            <div>
+              <span class="feature-row__label">player</span>
+              <h3>Resume where you left off</h3>
+            </div>
+            <p>Keeps your position in every book. The player bar shows a yellow thread across the full book. Multiple listeners each keep their own position with optional account support.</p>
+          </div>
+          <div class="feature-row">
+            <div>
+              <span class="feature-row__label">levels</span>
+              <h3>Listening levels</h3>
+            </div>
+            <p>Tracks books listened and awards levels from Rookie at 10 to Audio Legend Ultimate at 100. A small streak of colour on the covers is the only sign they are watched.</p>
+          </div>
+          <div class="feature-row">
+            <div>
+              <span class="feature-row__label">convert</span>
+              <h3>Converts m4b and ogg</h3>
+            </div>
+            <p>Drop audiobooks in .m4b or .ogg into an import folder. The app converts them to MP3 in the background using ffmpeg and places them in the right folder automatically.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="integration">
+      <div class="container integration__inner">
+        <div class="integration__text">
+          <h2>Works with Home Assistant</h2>
+          <p class="lead">Exposes sensors for the current book, chapter position and volume — ready for automations, dashboards and media card widgets.</p>
+          <div class="integration__cta">
+            <a href="https://github.com/Starf0x/my-audiobook-collection/blob/main/docs/home-assistant.md" class="btn" rel="noopener noreferrer">Read the guide</a>
+          </div>
+        </div>
+        <div class="integration__visual">
+          <img
+            src="../docs/ha-page.png"
+            alt="Home Assistant page showing audiobook sensors and media controls"
+            data-slot="ha"
+            loading="lazy"
+            width="800"
+            height="600"
+          >
+        </div>
+      </div>
+    </section>
+
+    <section class="install" id="install">
+      <div class="container">
+        <div class="section-head">
+          <h2>Up in three steps</h2>
+        </div>
+        <ol class="steps-grid">
+          <li class="step">
+            <div class="step__num" aria-hidden="true">1</div>
+            <h3>Pull the image</h3>
+            <p>Run <code>docker compose up -d</code> using the template from GitHub. The image is at <code>starf0x/my-audiobook-collection</code> on Docker Hub.</p>
+          </li>
+          <li class="step">
+            <div class="step__num" aria-hidden="true">2</div>
+            <h3>Mount your collection</h3>
+            <p>Point <code>/audiobooks</code> at your share and <code>/import</code> at a drop folder. Set <code>PUID</code> and <code>PGID</code> to match your share owner so it can read your files.</p>
+          </li>
+          <li class="step">
+            <div class="step__num" aria-hidden="true">3</div>
+            <h3>Open the app</h3>
+            <p>Navigate to port <code>8523</code>. The app scans your collection on first run and shows your books within seconds. No sign-up required.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__inner">
+        <a href="#" class="footer__wordmark">My Audiobook Collection</a>
+        <ul class="footer__links">
+          <li><a href="https://github.com/Starf0x/my-audiobook-collection" rel="noopener noreferrer">GitHub</a></li>
+          <li><a href="https://hub.docker.com/r/starf0x/my-audiobook-collection" rel="noopener noreferrer">Docker Hub</a></li>
+          <li><a href="https://github.com/Starf0x/my-audiobook-collection/blob/main/docs/home-assistant.md" rel="noopener noreferrer">Home Assistant</a></li>
+        </ul>
+        <p class="footer__legal">MIT License · Your hardware, your data.</p>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
