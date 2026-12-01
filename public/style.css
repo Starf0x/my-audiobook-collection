@@ -1277,8 +1277,5 @@ body.now-playing { height: 100dvh; overflow: hidden; display: flex; flex-directi
 /* col-title sticky head: sharper divider */
 .col-title { box-shadow: 0 1px 0 var(--line); }
 
-/* smooth scroll inside columns */
-main > * { scroll-behavior: smooth; }
-
 /* playing state footer button: glow */
 footer #pPlay.playing { box-shadow: 0 4px 18px -6px var(--accent); }
