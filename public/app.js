@@ -713,7 +713,7 @@ function drawImportPage() {
       <div class="sub">${esc(c.where)}</div>
       <div class="sub">${c.files} file(s)${c.album ? ' · album: ' + esc(c.album) : ''}${c.artist ? ' · author: ' + esc(c.artist) : ''}</div>
     </div>
-    <div class="actions"><button data-pick="${from + i}">Import this</button></div>
+    <div class="actions"><a class="button-link" href="https://www.goodreads.com/search?q=${encodeURIComponent((c.album || c.name) + (c.artist ? ' ' + c.artist : ''))}" target="_blank" rel="noopener">GoodReads</a><button data-pick="${from + i}">Import this</button></div>
   </div>`).join('') + pager;
   document.querySelectorAll('#books button[data-pick]').forEach((b) => {
     b.onclick = () => importForm(d, d.candidates[Number(b.dataset.pick)]);
