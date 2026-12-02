@@ -488,5 +488,13 @@
 <script src="account.js"></script>
 <!-- after the page's own script: the player leans on what that declares -->
 <script src="player.js"></script>
+
+<!-- Shown while the initial data is loading; hidden by window.begin once done -->
+<div id="splash" aria-hidden="true">
+  <img src="icon.svg" alt="" class="splash-icon">
+  <div class="splash-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div id="splashFill"></div>
+  </div>
+</div>
 </body>
 </html>
