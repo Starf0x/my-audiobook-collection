@@ -1671,19 +1671,19 @@ window.begin = async () => {
   // page itself and it does not depend on a single row being drawn. Last in the
   // list is where they were, and a column that failed to load took the words
   // "it worked" down with it — which is the one moment they were needed.
-  splash(0, 'Opstarten…');
+  splash(0, 'Starting up…');
   sayIfUpdated();
   await loadPerm();
-  splash(10, 'Genres ophalen…');
+  splash(10, 'Loading genres…');
   updateMark();
   await loadGenres();
-  splash(25, 'Gegevens laden…');
+  splash(25, 'Loading data…');
   const parallelTasks = [loadScanChoices(), loadStats(), loadUntagged(), importCountOnly(), loadTrash(),
     loadReplaced(), loadBroken(), loadSkipped(), loadConvertible(), loadConverted(),
     loadSeriesCount(), loadAccounts(), loadRequests()];
   let parallelDone = 0;
-  await Promise.all(parallelTasks.map((p) => p.then((r) => { parallelDone++; splash(25 + Math.round((parallelDone / parallelTasks.length) * 50), 'Gegevens laden…'); return r; })));
-  splash(90, 'Boeken laden…');
+  await Promise.all(parallelTasks.map((p) => p.then((r) => { parallelDone++; splash(25 + Math.round((parallelDone / parallelTasks.length) * 50), 'Loading data…'); return r; })));
+  splash(90, 'Loading books…');
   await loadHome();
   splash(100, '');
   hideSplash();
