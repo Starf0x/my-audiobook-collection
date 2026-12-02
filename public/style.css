@@ -1221,3 +1221,8 @@ body.now-playing { height: 100dvh; overflow: hidden; display: flex; flex-directi
   background: linear-gradient(90deg, var(--tint1), var(--tint2));
   transition: width .18s ease;
 }
+#splashStatus {
+  margin: 0; width: 220px; max-width: 220px;
+  font-size: 12px; color: var(--dim); text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
