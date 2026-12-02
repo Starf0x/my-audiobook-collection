@@ -1649,18 +1649,38 @@ async function showSpeakers() {
 // knows who is asking. This page is the admin's, so it also sends anybody who is
 // merely a listener back to the shelves — that check is `loadPerm`.
 window.begin = async () => {
+  const splashPct = (pct) => {
+    const fill = document.getElementById('splashFill');
+    if (fill) {
+      fill.style.width = pct + '%';
+      fill.closest('[role="progressbar"]')?.setAttribute('aria-valuenow', String(pct));
+    }
+  };
+  const hideSplash = () => {
+    const splash = document.getElementById('splash');
+    if (!splash) return;
+    splash.classList.add('hiding');
+    setTimeout(() => splash.remove(), 380);
+  };
+
   // First, both of them, and before anything that loads: this is news about the
   // page itself and it does not depend on a single row being drawn. Last in the
   // list is where they were, and a column that failed to load took the words
   // "it worked" down with it — which is the one moment they were needed.
   sayIfUpdated();
   await loadPerm();
+  splashPct(10);
   updateMark();
   await loadGenres();
-  await Promise.all([loadScanChoices(), loadStats(), loadUntagged(), importCountOnly(), loadTrash(),
+  splashPct(25);
+  const parallelTasks = [loadScanChoices(), loadStats(), loadUntagged(), importCountOnly(), loadTrash(),
     loadReplaced(), loadBroken(), loadSkipped(), loadConvertible(), loadConverted(),
-    loadSeriesCount(), loadAccounts(), loadRequests()]);
+    loadSeriesCount(), loadAccounts(), loadRequests()];
+  let parallelDone = 0;
+  await Promise.all(parallelTasks.map((p) => p.then((r) => { parallelDone++; splashPct(25 + Math.round((parallelDone / parallelTasks.length) * 50)); return r; })));
   await loadHome();
+  splashPct(100);
+  hideSplash();
   // a genre asked for from the player on another page; after the shelves, so
   // it is what ends up on screen
   await openGenreAsked();
