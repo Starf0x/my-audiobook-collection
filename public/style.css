@@ -1209,12 +1209,28 @@ body.now-playing { height: 100dvh; overflow: hidden; display: flex; flex-directi
 }
 #splash.hiding { opacity: 0; }
 .splash-icon { width: 88px; height: 88px; }
+.splash-loading {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
 .splash-bar {
   width: 220px; height: 3px; border-radius: 2px;
-  background: var(--line);
+  background: var(--line); position: relative; overflow: hidden;
 }
 #splashFill {
   height: 100%; border-radius: 2px; width: 0%;
   background: linear-gradient(90deg, var(--tint1), var(--tint2));
   transition: width .18s ease;
+}
+#splashFill::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,.35) 50%, transparent 100%);
+  animation: splash-shimmer 1.5s ease-in-out infinite;
+}
+@keyframes splash-shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+#splashStatus {
+  width: 220px; margin: 0; font-size: .75rem; color: var(--dim);
+  text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
