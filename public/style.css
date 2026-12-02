@@ -1212,14 +1212,27 @@ body.now-playing { height: 100dvh; overflow: hidden; display: flex; flex-directi
 }
 #splash.hiding { opacity: 0; }
 .splash-icon { width: 88px; height: 88px; }
+.splash-loading {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+}
 .splash-bar {
   width: 220px; height: 3px; border-radius: 2px;
   background: var(--line);
 }
 #splashFill {
+  position: relative; overflow: hidden;
   height: 100%; border-radius: 2px; width: 0%;
   background: linear-gradient(90deg, var(--tint1), var(--tint2));
   transition: width .18s ease;
+}
+#splashFill::after {
+  content: ''; position: absolute; top: 0; left: -60%; width: 60%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent);
+  animation: splash-shimmer 1.5s ease-in-out infinite;
+}
+@keyframes splash-shimmer {
+  from { left: -60%; }
+  to   { left: 160%; }
 }
 #splashStatus {
   margin: 0; width: 220px; max-width: 220px;
