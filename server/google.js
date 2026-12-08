@@ -675,7 +675,12 @@ async function apply_(book, pick, writeTags, progress) {
     // counts what the FILES carry, so skipping the second kind left a book asking
     // for a cover it already had, for ever. Resolved by the same rule that serves
     // it, so a path this app would not show is not one it writes into MP3s.
-    const art = coverFile(cover) || null;
+    const artPath = coverFile(cover) || null;
+    const artBuf = artPath ? fs.readFileSync(artPath) : null;
+    const artKind = artBuf ? pictureKind(artBuf) : null;
+    const art = artBuf && artKind?.ext
+      ? { imageBuffer: artBuf, mime: 'image/' + artKind.what.toLowerCase(), type: { id: 3 }, description: '' }
+      : null;
     const author = pick.author || book.author;
     const description = pick.description || book.description || '';
     const tags = {
