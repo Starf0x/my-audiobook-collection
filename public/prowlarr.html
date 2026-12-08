@@ -46,11 +46,12 @@
       Tick <em>All categories</em> to search everywhere when your indexers use custom
       categories.</p>
     <div class="row">
+      <select id="indexerSelect" style="width:auto;max-width:160px;flex-shrink:0"><option value="">All indexers</option></select>
       <input id="searchQ" placeholder="author, title, narrator…" spellcheck="false"
         style="flex:1" autocomplete="off">
       <button id="searchBtn">Search</button>
     </div>
-    <label class="row" style="gap:.5rem;font-weight:normal;cursor:pointer">
+    <label class="pick">
       <input id="allCats" type="checkbox"> All categories
     </label>
     <div id="searchStatus" class="hint" hidden></div>
@@ -121,6 +122,19 @@ async function loadSettings() {
 }
 loadSettings();
 
+async function loadIndexers() {
+  const sel = $('#indexerSelect');
+  const d = await api('/api/prowlarr/indexers').catch(() => null);
+  if (!d || !Array.isArray(d.indexers)) return;
+  d.indexers.sort((a, b) => a.name.localeCompare(b.name)).forEach(ix => {
+    const o = document.createElement('option');
+    o.value = ix.id;
+    o.textContent = ix.name;
+    sel.appendChild(o);
+  });
+}
+loadIndexers();
+
 $('#toAdmin').onclick = () => { location.href = '/admin'; };
 
 // --- save ------------------------------------------------------------------
@@ -154,6 +168,7 @@ async function runSearch() {
   const q = $('#searchQ').value.trim();
   if (!q) return;
   const allCats = $('#allCats').checked ? '1' : '0';
+  const idxId = $('#indexerSelect').value;
 
   const statusEl = $('#searchStatus');
   statusEl.textContent = 'Searching…';
@@ -162,7 +177,8 @@ async function runSearch() {
   $('#searchBtn').disabled = true;
 
   try {
-    const d = await api(`/api/prowlarr/search?q=${encodeURIComponent(q)}&allCategories=${allCats}`);
+    const qs = `/api/prowlarr/search?q=${encodeURIComponent(q)}&allCategories=${allCats}${idxId ? '&indexerId=' + encodeURIComponent(idxId) : ''}`;
+    const d = await api(qs);
     statusEl.hidden = true;
     renderResults(d.results || []);
   } catch (e) {

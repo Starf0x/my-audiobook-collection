@@ -78,11 +78,12 @@ export async function prowlarrIndexers() {
   return prowlarrFetch('/api/v1/indexer');
 }
 
-export async function prowlarrSearch(query, { allCategories = false } = {}) {
+export async function prowlarrSearch(query, { allCategories = false, indexerId = null } = {}) {
   const params = { query };
   if (!allCategories) {
     AUDIOBOOK_CATS.forEach((c, i) => { params[`categories[${i}]`] = c; });
   }
+  if (indexerId) params['indexerIds[0]'] = indexerId;
   const results = await prowlarrFetch('/api/v1/search', params);
   return Array.isArray(results) ? results : [];
 }

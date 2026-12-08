@@ -34,7 +34,8 @@ export function mountProwlarr(app, { wrap }) {
   app.get('/api/prowlarr/search', requireAdmin, wrap(async (req, res) => {
     if (!req.query.q) return res.status(400).json({ error: 'Nothing to search for.' });
     const allCategories = req.query.allCategories === '1';
-    const results = await prowlarrSearch(req.query.q, { allCategories });
+    const indexerId = req.query.indexerId ? Number(req.query.indexerId) : null;
+    const results = await prowlarrSearch(req.query.q, { allCategories, indexerId });
     res.json({ results });
   }));
 }
