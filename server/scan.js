@@ -5,6 +5,7 @@ import { parseFile, parseStream } from 'music-metadata';
 import { db, getLibraries, DATA_DIR } from './db.js';
 import { lane, pool } from './pool.js';
 import { id3Skip } from './id3.js';
+import { pictureKind } from './covers.js';
 
 const AUDIO = /\.(mp3|m4a|m4b|ogg|flac|opus)$/i;
 const COVER = /^(cover|folder|front)\.(jpg|jpeg|png)$/i;
@@ -98,17 +99,21 @@ function firstFileMeta(tags) {
   };
   const pic = c.picture?.[0];
   if (pic) {
-    // named after the image itself: the same art keeps its name, new art gets
-    // a new one, so a browser may keep it for a long time
-    const name = crypto.createHash('md5').update(pic.data).digest('hex') + '.jpg';
-    // Several books can carry the same art, and with several books being read
-    // at once two of them could write this file at the same moment. The name is
-    // the hash of the bytes, so whoever wrote it first wrote the right thing.
-    const target = path.join(DATA_DIR, 'covers', name);
-    try {
-      if (!fs.existsSync(target)) fs.writeFileSync(target, Buffer.from(pic.data));
-    } catch { /* another book is writing the same art right now */ }
-    meta.cover = name;
+    const bytes = Buffer.from(pic.data);
+    const kind = pictureKind(bytes);
+    if (kind && kind.ext) {
+      // named after the image itself: the same art keeps its name, new art gets
+      // a new one, so a browser may keep it for a long time
+      const name = crypto.createHash('md5').update(bytes).digest('hex') + kind.ext;
+      // Several books can carry the same art, and with several books being read
+      // at once two of them could write this file at the same moment. The name is
+      // the hash of the bytes, so whoever wrote it first wrote the right thing.
+      const target = path.join(DATA_DIR, 'covers', name);
+      try {
+        if (!fs.existsSync(target)) fs.writeFileSync(target, bytes);
+      } catch { /* another book is writing the same art right now */ }
+      meta.cover = name;
+    }
   }
   return meta;
 }
