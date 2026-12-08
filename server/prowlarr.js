@@ -54,6 +54,7 @@ async function prowlarrFetch(urlPath, params = {}) {
   try {
     res = await fetch(full, {
       headers: { 'X-Api-Key': key },
+      redirect: 'error',
       signal: AbortSignal.timeout(TIMEOUT),
     });
   } catch (e) {
