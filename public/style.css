@@ -861,6 +861,10 @@ main.page .box {
 }
 main.page label { display: block; margin: 14px 0 6px; font-size: 12px; color: var(--dim);
   text-transform: uppercase; letter-spacing: .08em; }
+main.page label.pick { display: flex; align-items: center; gap: 7px; margin: 8px 0 0;
+  font-size: 13px; color: var(--text); text-transform: none; letter-spacing: 0; cursor: pointer; }
+main.page label.pick input[type=checkbox] { width: 16px; height: 16px; margin: 0; padding: 0;
+  flex-shrink: 0; accent-color: var(--accent); }
 main.page input, main.page select { width: 100%; max-width: 460px; }
 main.page .row { flex-wrap: wrap; }
 main.page table.cmp { margin-top: 12px; }
