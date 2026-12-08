@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prowlarr · My Audiobook Collection</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="one-col">
+<header>
+  <h1 id="brand"><img src="icon.svg" class="mark" alt=""> My Audiobook Collection</h1>
+  <span class="spacer"></span>
+  <button id="toAdmin" class="ghost">Admin</button>
+</header>
+
+<main class="page">
+  <h2>Prowlarr</h2>
+  <p class="hint lead">Prowlarr manages your Usenet and torrent indexers in one place. Connect it
+    here to search those indexers for audiobooks from the import panel, without leaving the
+    app.</p>
+
+  <section class="box">
+    <h3>1 · Connection</h3>
+    <label for="prowlarrUrl">Prowlarr address</label>
+    <input id="prowlarrUrl" name="prowlarr-address" placeholder="http://192.168.2.200:9696"
+      spellcheck="false" autocomplete="off" data-lpignore="true" data-1p-ignore>
+    <p class="hint">The address Prowlarr is running on, with no path after it.</p>
+
+    <label for="prowlarrKey">API key</label>
+    <input id="prowlarrKey" type="password" placeholder="paste the API key here"
+      spellcheck="false" autocomplete="new-password" data-lpignore="true" data-1p-ignore>
+    <p class="hint">In Prowlarr: Settings → General → Security → API key.
+      <span id="keyState"></span></p>
+
+    <div class="row">
+      <button id="prowlarrSave">Save</button>
+      <button id="prowlarrTest" class="ghost">Test the connection</button>
+    </div>
+    <div id="testOut"></div>
+  </section>
+
+  <section class="box">
+    <h3>2 · Search</h3>
+    <p class="hint">Searches the audiobook category (3030) across all connected indexers.
+      Tick <em>All categories</em> to search everywhere when your indexers use custom
+      categories.</p>
+    <div class="row">
+      <input id="searchQ" placeholder="author, title, narrator…" spellcheck="false"
+        style="flex:1" autocomplete="off">
+      <button id="searchBtn">Search</button>
+    </div>
+    <label class="row" style="gap:.5rem;font-weight:normal;cursor:pointer">
+      <input id="allCats" type="checkbox"> All categories
+    </label>
+    <div id="searchStatus" class="hint" hidden></div>
+    <div id="results"></div>
+  </section>
+</main>
+
+<div id="toast"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const api = async (url, opts) => {
+  const r = await fetch(url, opts);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(body.error || `HTTP ${r.status}`), { status: r.status });
+  return body;
+};
+const post = (url, body) => api(url, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body || {}),
+});
+
+let toastTimer;
+const toast = (text) => {
+  $('#toast').textContent = text;
+  $('#toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('#toast').classList.remove('show'), 5000);
+};
+
+const work = async (button, fn) => {
+  const said = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Working…';
+  try {
+    return await fn();
+  } catch (e) {
+    toast(e.message);
+    return null;
+  } finally {
+    button.disabled = false;
+    button.textContent = said;
+  }
+};
+
+function fmtSize(bytes) {
+  if (!bytes) return '';
+  if (bytes >= 1e9) return (bytes / 1e9).toFixed(1) + ' GB';
+  if (bytes >= 1e6) return (bytes / 1e6).toFixed(0) + ' MB';
+  return (bytes / 1e3).toFixed(0) + ' KB';
+}
+
+function fmtDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return isNaN(d) ? '' : d.toLocaleDateString();
+}
+
+// --- load saved settings ---------------------------------------------------
+async function loadSettings() {
+  const d = await api('/api/prowlarr/settings').catch(() => null);
+  if (!d) return;
+  if (d.url) $('#prowlarrUrl').value = d.url;
+  $('#keyState').textContent = d.hasKey ? '(A key is saved.)' : '(No key saved yet.)';
+}
+loadSettings();
+
+$('#toAdmin').onclick = () => { location.href = '/admin'; };
+
+// --- save ------------------------------------------------------------------
+$('#prowlarrSave').onclick = function () {
+  work(this, async () => {
+    const body = { url: $('#prowlarrUrl').value.trim() };
+    const keyVal = $('#prowlarrKey').value.trim();
+    if (keyVal) body.key = keyVal;
+    const d = await post('/api/prowlarr/settings', body);
+    $('#keyState').textContent = d.hasKey ? '(A key is saved.)' : '(No key saved yet.)';
+    $('#prowlarrKey').value = '';
+    toast('Settings saved.');
+  });
+};
+
+// --- test ------------------------------------------------------------------
+$('#prowlarrTest').onclick = function () {
+  work(this, async () => {
+    const d = await api('/api/prowlarr/status');
+    const out = $('#testOut');
+    if (d.ok) {
+      out.innerHTML = `<p class="hint">Connected. ${esc(d.indexers)} indexer${d.indexers === 1 ? '' : 's'} available.</p>`;
+    } else {
+      out.innerHTML = `<p class="hint" style="color:var(--red)">${esc(d.error)}</p>`;
+    }
+  });
+};
+
+// --- search ----------------------------------------------------------------
+async function runSearch() {
+  const q = $('#searchQ').value.trim();
+  if (!q) return;
+  const allCats = $('#allCats').checked ? '1' : '0';
+
+  const statusEl = $('#searchStatus');
+  statusEl.textContent = 'Searching…';
+  statusEl.hidden = false;
+  $('#results').innerHTML = '';
+  $('#searchBtn').disabled = true;
+
+  try {
+    const d = await api(`/api/prowlarr/search?q=${encodeURIComponent(q)}&allCategories=${allCats}`);
+    statusEl.hidden = true;
+    renderResults(d.results || []);
+  } catch (e) {
+    statusEl.textContent = e.message;
+  } finally {
+    $('#searchBtn').disabled = false;
+  }
+}
+
+$('#searchBtn').onclick = runSearch;
+$('#searchQ').addEventListener('keydown', (e) => { if (e.key === 'Enter') runSearch(); });
+
+function renderResults(results) {
+  if (!results.length) {
+    $('#results').innerHTML = '<p class="hint">No results.</p>';
+    return;
+  }
+  const rows = results.map((r) => {
+    const proto = r.protocol === 'torrent' ? 'torrent' : r.protocol === 'usenet' ? 'usenet' : esc(r.protocol || '');
+    const seeds = r.protocol === 'torrent' ? `${r.seeders ?? '—'}` : '—';
+    const dl = r.downloadUrl
+      ? `<a href="${esc(r.downloadUrl)}" target="_blank" rel="noreferrer noopener" class="ghost" style="font-size:.85em;padding:.15rem .4rem">↓</a>`
+      : '';
+    return `<tr>
+      <td>${esc(r.title)}</td>
+      <td style="white-space:nowrap">${esc(fmtSize(r.size))}</td>
+      <td><span class="badge">${esc(proto)}</span></td>
+      <td>${esc(r.indexer || '')}</td>
+      <td style="text-align:right">${esc(seeds)}</td>
+      <td style="white-space:nowrap">${esc(fmtDate(r.publishDate))}</td>
+      <td>${dl}</td>
+    </tr>`;
+  }).join('');
+  $('#results').innerHTML = `
+    <p class="hint" style="margin-bottom:.4rem">${esc(results.length)} result${results.length === 1 ? '' : 's'}</p>
+    <div style="overflow-x:auto">
+      <table class="cmp">
+        <tr><th>Title</th><th>Size</th><th>Type</th><th>Indexer</th><th>Seeds</th><th>Date</th><th></th></tr>
+        ${rows}
+      </table>
+    </div>`;
+}
+</script>
+</body>
+</html>

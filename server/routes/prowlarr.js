@@ -1,0 +1,40 @@
+import { prowlarrSettings, saveProwlarrSettings, prowlarrIndexers, prowlarrSearch } from '../prowlarr.js';
+import { requireAdmin } from '../admin.js';
+
+export function mountProwlarr(app, { wrap }) {
+  app.get('/api/prowlarr/settings', requireAdmin, (req, res) => {
+    res.json(prowlarrSettings());
+  });
+
+  app.post('/api/prowlarr/settings', requireAdmin, (req, res) => {
+    try {
+      res.json(saveProwlarrSettings(req.body));
+    } catch (e) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+
+  // Test the connection and return how many indexers are reachable.
+  app.get('/api/prowlarr/status', requireAdmin, wrap(async (req, res) => {
+    const settings = prowlarrSettings();
+    if (!settings.configured) return res.json({ ok: false, error: 'Not configured.' });
+    try {
+      const indexers = await prowlarrIndexers();
+      res.json({ ok: true, indexers: Array.isArray(indexers) ? indexers.length : 0 });
+    } catch (e) {
+      res.json({ ok: false, error: e.message });
+    }
+  }));
+
+  app.get('/api/prowlarr/indexers', requireAdmin, wrap(async (req, res) => {
+    const indexers = await prowlarrIndexers();
+    res.json({ indexers });
+  }));
+
+  app.get('/api/prowlarr/search', requireAdmin, wrap(async (req, res) => {
+    if (!req.query.q) return res.status(400).json({ error: 'Nothing to search for.' });
+    const allCategories = req.query.allCategories === '1';
+    const results = await prowlarrSearch(req.query.q, { allCategories });
+    res.json({ results });
+  }));
+}
