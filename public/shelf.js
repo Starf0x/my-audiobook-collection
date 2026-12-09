@@ -415,7 +415,7 @@ async function loadMaintenance() {
       const searchBtn = r.state === 'open'
         ? ` <button data-rid="${r.id}" style="margin-left:.4rem;font-size:.7rem;cursor:pointer;padding:.1rem .3rem;border:1px solid var(--border,#888);border-radius:.2rem;background:none;vertical-align:middle">Search</button>`
         : '';
-      return `<li style="padding:.3rem .5rem;font-size:.85rem;line-height:1.3" data-req="${r.id}">
+      return `<li style="padding:.3rem .5rem;font-size:.85rem;line-height:1.3;display:block" data-req="${r.id}">
         <span style="display:block;font-weight:500">${esc(r.title)}${badge}${searchBtn}</span>
         ${r.author ? `<span style="display:block;color:var(--dim,#888)">${esc(r.author)}</span>` : ''}
         <div class="req-res-${r.id}" style="display:none;font-size:.8rem;padding:.2rem 0"></div>
