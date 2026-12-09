@@ -129,13 +129,14 @@ export const scheduleSettings = () => {
     nextRun = new Date(new Date(lastRun).getTime() + intervalH * 3_600_000).toISOString();
   }
   return {
-    enabled:   getSetting(SCHED.enabled) === 'true',
+    enabled:      getSetting(SCHED.enabled) === 'true',
     intervalH,
-    indexerId: getSetting(SCHED.indexerId) || '',
-    languages: parseLanguages(getSetting(SCHED.languages)),
+    indexerId:    getSetting(SCHED.indexerId) || '',
+    languages:    parseLanguages(getSetting(SCHED.languages)),
     lastRun,
     nextRun,
     lastResult,
+    openRequests: getOpenRequests(),
   };
 };
 
