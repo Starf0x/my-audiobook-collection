@@ -68,10 +68,17 @@
 
   <section class="box">
     <h3>3 · Scheduled Search</h3>
-    <p class="hint">Automatically searches for missing parts of series in your collection.
-      Only series with at least two parts already present are checked. Uses the same
-      language filter as section 2.</p>
-    <div class="row" style="flex-wrap:wrap;gap:.5rem .75rem;align-items:center">
+    <p class="hint">Automatically searches for missing series parts and unfulfilled book requests.
+      Only series with at least two parts already present are checked.</p>
+    <div class="hint" style="margin-top:.5rem;margin-bottom:.25rem">Language filter for schedule (leave all unchecked to search all languages):</div>
+    <div class="row" style="flex-wrap:wrap;gap:.25rem .75rem" id="schedLangCheckboxes">
+      <label class="pick" style="margin:0"><input type="checkbox" data-sched-lang="English"> English</label>
+      <label class="pick" style="margin:0"><input type="checkbox" data-sched-lang="Dutch"> Dutch</label>
+      <label class="pick" style="margin:0"><input type="checkbox" data-sched-lang="French"> French</label>
+      <label class="pick" style="margin:0"><input type="checkbox" data-sched-lang="German"> German</label>
+      <label class="pick" style="margin:0"><input type="checkbox" data-sched-lang="Spanish"> Spanish</label>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:.5rem .75rem;align-items:center;margin-top:.5rem">
       <label class="pick" style="margin:0">
         <input id="schedEnabled" type="checkbox"> Enabled
       </label>
@@ -170,6 +177,10 @@ function selectedLanguages() {
   return [...document.querySelectorAll('#langCheckboxes [data-lang]:checked')].map(c => c.dataset.lang);
 }
 
+function selectedSchedLanguages() {
+  return [...document.querySelectorAll('#schedLangCheckboxes [data-sched-lang]:checked')].map(c => c.dataset.schedLang);
+}
+
 $('#toAdmin').onclick = () => { location.href = '/admin'; };
 
 // --- save ------------------------------------------------------------------
@@ -248,7 +259,7 @@ $('#schedSave').onclick = function () {
       enabled:   $('#schedEnabled').checked,
       intervalH: parseInt($('#schedInterval').value, 10) || 12,
       indexerId: $('#schedIndexer').value,
-      languages: selectedLanguages(),
+      languages: selectedSchedLanguages(),
     });
     updateSchedStatus(d);
     toast('Schedule saved.');
@@ -259,24 +270,23 @@ $('#schedRunNow').onclick = function () {
   work(this, async () => {
     $('#schedStatus').textContent = 'Running…';
     const d = await post('/api/prowlarr/schedule/run');
-    $('#schedStatus').textContent =
-      `Done. ${d.found} result${d.found === 1 ? '' : 's'} across ${d.queries} gap${d.queries === 1 ? '' : 's'}.`;
-    renderSchedResults(d.results || []);
+    const parts = [`${d.found} result${d.found === 1 ? '' : 's'}`];
+    if (d.queries) parts.push(`${d.queries} gap${d.queries === 1 ? '' : 's'}`);
+    if (d.reqQueries) parts.push(`${d.reqQueries} request${d.reqQueries === 1 ? '' : 's'}`);
+    $('#schedStatus').textContent = `Done. ${parts.join(' · ')}.`;
+    renderSchedResults(d.results || [], d.reqResults || []);
   });
 };
 
-function renderSchedResults(results) {
-  const el = $('#schedResults');
-  if (!results.length) { el.innerHTML = '<p class="hint">No results found.</p>'; return; }
-  const rows = results.map((r) => {
+function renderResultRows(results, labelFn) {
+  return results.map((r) => {
     const proto = r.protocol === 'torrent' ? 'torrent' : r.protocol === 'usenet' ? 'usenet' : esc(r.protocol || '');
     const seeds = r.protocol === 'torrent' ? `${r.seeders ?? '—'}` : '—';
     const dl = r.downloadUrl
       ? `<a href="${esc(r.downloadUrl)}" target="_blank" rel="noreferrer noopener" class="ghost" style="font-size:.85em;padding:.15rem .4rem">↓</a>`
       : '';
-    const appLink = `<a href="/?q=${encodeURIComponent(r.series)}" target="_blank" class="ghost" style="font-size:.85em;padding:.15rem .4rem" title="Search in app">🔍</a>`;
     return `<tr>
-      <td>${esc(r.series)} #${esc(String(r.part))}${appLink}</td>
+      <td>${labelFn(r)}</td>
       <td>${esc(r.title)}</td>
       <td style="white-space:nowrap">${esc(fmtSize(r.size))}</td>
       <td><span class="badge">${esc(proto)}</span></td>
@@ -284,14 +294,39 @@ function renderSchedResults(results) {
       <td>${dl}</td>
     </tr>`;
   }).join('');
-  el.innerHTML = `
-    <p class="hint" style="margin-bottom:.4rem">${esc(results.length)} result${results.length === 1 ? '' : 's'}</p>
+}
+
+function renderSchedResults(results, reqResults) {
+  const el = $('#schedResults');
+  if (!results.length && !reqResults.length) { el.innerHTML = '<p class="hint">No results found.</p>'; return; }
+  let html = '';
+  if (results.length) {
+    const rows = renderResultRows(results, r => {
+      const link = `<a href="/?q=${encodeURIComponent(r.series)}" target="_blank" class="ghost" style="font-size:.85em;padding:.15rem .4rem" title="Search in app">🔍</a>`;
+      return `${esc(r.series)} #${esc(String(r.part))}${link}`;
+    });
+    html += `<p class="hint" style="margin-bottom:.4rem">Series gaps — ${esc(results.length)} result${results.length === 1 ? '' : 's'}</p>
     <div style="overflow-x:auto">
       <table class="cmp">
         <tr><th>Looking for</th><th>Title</th><th>Size</th><th>Type</th><th>Seeds</th><th></th></tr>
         ${rows}
       </table>
     </div>`;
+  }
+  if (reqResults.length) {
+    const rows = renderResultRows(reqResults, r => {
+      const link = `<a href="/?q=${encodeURIComponent(r.reqTitle)}" target="_blank" class="ghost" style="font-size:.85em;padding:.15rem .4rem" title="Search in app">🔍</a>`;
+      return `${esc(r.reqTitle)}${r.reqAuthor ? ` — ${esc(r.reqAuthor)}` : ''}${link}`;
+    });
+    html += `<p class="hint" style="margin-bottom:.4rem;margin-top:.75rem">Requests — ${esc(reqResults.length)} result${reqResults.length === 1 ? '' : 's'}</p>
+    <div style="overflow-x:auto">
+      <table class="cmp">
+        <tr><th>Looking for</th><th>Title</th><th>Size</th><th>Type</th><th>Seeds</th><th></th></tr>
+        ${rows}
+      </table>
+    </div>`;
+  }
+  el.innerHTML = html;
 }
 
 async function loadScheduleFull() {
@@ -299,10 +334,10 @@ async function loadScheduleFull() {
   if (!d) return;
   $('#schedEnabled').checked = !!d.enabled;
   if (d.intervalH) $('#schedInterval').value = d.intervalH;
-  // Restore language checkboxes
+  // Restore schedule language checkboxes
   if (d.languages && d.languages.length) {
-    document.querySelectorAll('#langCheckboxes [data-lang]').forEach(cb => {
-      cb.checked = d.languages.includes(cb.dataset.lang);
+    document.querySelectorAll('#schedLangCheckboxes [data-sched-lang]').forEach(cb => {
+      cb.checked = d.languages.includes(cb.dataset.schedLang);
     });
   }
   // Set schedule indexer after options are loaded
@@ -311,8 +346,8 @@ async function loadScheduleFull() {
     if (opt) opt.selected = true;
   }
   updateSchedStatus(d);
-  if (d.lastResult && d.lastResult.results && d.lastResult.results.length) {
-    renderSchedResults(d.lastResult.results);
+  if (d.lastResult) {
+    renderSchedResults(d.lastResult.results || [], d.lastResult.reqResults || []);
   }
 }
 

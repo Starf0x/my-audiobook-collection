@@ -372,32 +372,55 @@ window.begin = async () => {
 };
 
 async function loadMaintenance() {
-  const d = await fetch('/api/prowlarr/schedule').then(r => r.ok ? r.json() : null).catch(() => null);
-  if (!d || !d.lastResult || !d.lastResult.results || !d.lastResult.results.length) return;
-  const results = d.lastResult.results;
+  const [d, reqData] = await Promise.all([
+    fetch('/api/prowlarr/schedule').then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch('/api/prowlarr/requests').then(r => r.ok ? r.json() : null).catch(() => null),
+  ]);
+  const results = d?.lastResult?.results || [];
+  const requests = reqData?.requests || [];
+  if (!results.length && !requests.length) return;
+
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const items = results.slice(0, 10).map(r => {
-    const dl = r.downloadUrl
-      ? `<a href="${esc(r.downloadUrl)}" target="_blank" rel="noreferrer noopener" title="Download">↓</a>`
-      : '';
-    const appHref = `/?q=${encodeURIComponent(r.series || '')}`;
-    return `<li style="padding:.3rem .5rem;font-size:.85rem;line-height:1.3">
-      <span style="display:block;font-weight:500">
-        <a href="${esc(appHref)}" title="Search in library">${esc(r.series)} #${esc(String(r.part))}</a>
-      </span>
-      <span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;color:var(--dim,#888)">${esc(r.title)}</span>
-      ${dl ? `<span style="margin-top:.15rem;display:block">${dl}</span>` : ''}
-    </li>`;
-  }).join('');
-  const ran = d.lastResult.ran
-    ? new Date(d.lastResult.ran).toLocaleString()
-    : '';
+  let html = '';
+
+  if (results.length) {
+    const ran = d.lastResult.ran ? new Date(d.lastResult.ran).toLocaleString() : '';
+    html += `<li style="padding:.2rem .5rem;font-size:.75rem;color:var(--dim,#888)">Prowlarr · ${esc(ran)}</li>`;
+    html += results.slice(0, 10).map(r => {
+      const dl = r.downloadUrl
+        ? `<a href="${esc(r.downloadUrl)}" target="_blank" rel="noreferrer noopener" title="Download">↓</a>`
+        : '';
+      const appHref = `/?q=${encodeURIComponent(r.series || '')}`;
+      return `<li style="padding:.3rem .5rem;font-size:.85rem;line-height:1.3">
+        <span style="display:block;font-weight:500">
+          <a href="${esc(appHref)}" title="Search in library">${esc(r.series)} #${esc(String(r.part))}</a>
+        </span>
+        <span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;color:var(--dim,#888)">${esc(r.title)}</span>
+        ${dl ? `<span style="margin-top:.15rem;display:block">${dl}</span>` : ''}
+      </li>`;
+    }).join('');
+    if (results.length > 10)
+      html += `<li style="padding:.2rem .5rem;font-size:.75rem;color:var(--dim,#888)">${results.length - 10} more — <a href="/prowlarr">view all</a></li>`;
+  }
+
+  if (requests.length) {
+    html += `<li style="padding:.2rem .5rem;font-size:.75rem;color:var(--dim,#888);margin-top:${results.length ? '.5rem' : '0'}">Requested books</li>`;
+    html += requests.slice(0, 10).map(r => {
+      const appHref = `/?q=${encodeURIComponent(r.title || '')}`;
+      return `<li style="padding:.3rem .5rem;font-size:.85rem;line-height:1.3">
+        <span style="display:block;font-weight:500">
+          <a href="${esc(appHref)}" title="Search in library">${esc(r.title)}</a>
+        </span>
+        ${r.author ? `<span style="display:block;color:var(--dim,#888)">${esc(r.author)}</span>` : ''}
+      </li>`;
+    }).join('');
+    if (requests.length > 10)
+      html += `<li style="padding:.2rem .5rem;font-size:.75rem;color:var(--dim,#888)">${requests.length - 10} more requested</li>`;
+  }
+
   $('#maintTitle').hidden = false;
   $('#maintRows').hidden = false;
-  $('#maintRows').innerHTML = `
-    <li style="padding:.2rem .5rem;font-size:.75rem;color:var(--dim,#888)">Prowlarr · ${esc(ran)}</li>
-    ${items}
-    ${results.length > 10 ? `<li style="padding:.2rem .5rem;font-size:.75rem;color:var(--dim,#888)">${results.length - 10} more — <a href="/prowlarr">view all</a></li>` : ''}`;
+  $('#maintRows').innerHTML = html;
 }
 

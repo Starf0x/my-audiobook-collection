@@ -158,6 +158,16 @@ export function saveScheduleSettings(body = {}) {
 
 // --- missing series parts -----------------------------------------------------
 
+function getOpenRequests() {
+  return db.prepare(`
+    SELECT title, author FROM requests
+    WHERE state = 'open'
+    ORDER BY asked_at DESC
+  `).all();
+}
+
+export { getOpenRequests };
+
 function getMissingSeriesParts() {
   const rows = db.prepare(`
     SELECT series, CAST(TRIM(series_no) AS REAL) AS sno
@@ -192,6 +202,7 @@ export async function runScheduledSearch() {
   setSetting(SCHED.lastRun, new Date().toISOString());
 
   const missing = getMissingSeriesParts();
+  const openReqs = getOpenRequests();
   const languages = parseLanguages(getSetting(SCHED.languages));
   const indexerIdRaw = getSetting(SCHED.indexerId);
   const indexerId = indexerIdRaw ? Number(indexerIdRaw) : null;
@@ -205,11 +216,22 @@ export async function runScheduledSearch() {
     } catch { /* skip errors per query */ }
   }
 
+  const reqAll = [];
+  for (const { title, author } of openReqs.slice(0, 10)) {
+    try {
+      const q = author ? `${title} ${author}` : title;
+      const results = await prowlarrSearchWithLanguages(q, opts, languages);
+      for (const r of results.slice(0, 5)) reqAll.push({ reqTitle: title, reqAuthor: author || '', ...r });
+    } catch { /* skip errors per query */ }
+  }
+
   const summary = {
-    ran:     new Date().toISOString(),
-    found:   all.length,
-    queries: missing.length,
-    results: all,
+    ran:        new Date().toISOString(),
+    found:      all.length + reqAll.length,
+    queries:    missing.length,
+    results:    all,
+    reqQueries: openReqs.length,
+    reqResults: reqAll,
   };
   setSetting(SCHED.lastResult, JSON.stringify(summary));
   return summary;
