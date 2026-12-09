@@ -136,6 +136,7 @@ export const scheduleSettings = () => {
     lastRun,
     nextRun,
     lastResult,
+    openRequests: getOpenRequests(),
   };
 };
 
@@ -233,8 +234,7 @@ export async function runScheduledSearch() {
     reqQueries: openReqs.length,
     reqResults: reqAll,
   };
-  setSetting(SCHED.lastResult,
-    openRequests: getOpenRequests(), JSON.stringify(summary));
+  setSetting(SCHED.lastResult, JSON.stringify(summary));
   return summary;
 }
 
