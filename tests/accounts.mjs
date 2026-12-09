@@ -298,7 +298,7 @@ check('a listener asking the admin page’s own route is refused',
 // a server running. So what is checked here is the seam between them: the page
 // at this URL is the file `pages` drives. Without it the whole of `pages` could
 // be reasoning about something nobody is served.
-const scripts = (html) => [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
+const scripts = (html) => [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1].split("?")[0]);
 for (const [where, file] of [['/', 'listen.html'], ['/admin', 'index.html']]) {
   // eslint-disable-next-line no-await-in-loop -- two pages, read one after the other
   const served = scripts((await pageOf(where)).body);
