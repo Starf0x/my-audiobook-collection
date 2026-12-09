@@ -136,7 +136,6 @@ export const scheduleSettings = () => {
     lastRun,
     nextRun,
     lastResult,
-    openRequests: getOpenRequests(),
   };
 };
 
