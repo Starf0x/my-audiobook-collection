@@ -372,12 +372,9 @@ window.begin = async () => {
 };
 
 async function loadMaintenance() {
-  const [d, reqData] = await Promise.all([
-    fetch('/api/prowlarr/schedule').then(r => r.ok ? r.json() : null).catch(() => null),
-    fetch('/api/prowlarr/requests').then(r => r.ok ? r.json() : null).catch(() => null),
-  ]);
+  const d = await fetch('/api/prowlarr/schedule').then(r => r.ok ? r.json() : null).catch(() => null);
   const results = d?.lastResult?.results || [];
-  const requests = reqData?.requests || [];
+  const requests = d?.openRequests || [];
   if (!results.length && !requests.length) return;
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
