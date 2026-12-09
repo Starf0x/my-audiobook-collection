@@ -1,6 +1,14 @@
-import { getSetting, setSetting } from './db.js';
+import { db, getSetting, setSetting } from './db.js';
 
 const KEY = { url: 'prowlarr_url', key: 'prowlarr_key' };
+const SCHED = {
+  enabled:    'prowlarr_sched_enabled',
+  intervalH:  'prowlarr_sched_interval_h',
+  indexerId:  'prowlarr_sched_indexer_id',
+  languages:  'prowlarr_sched_languages',
+  lastRun:    'prowlarr_sched_last_run',
+  lastResult: 'prowlarr_sched_last_result',
+};
 const TIMEOUT = 10_000;
 
 // Torznab category for audiobooks; searching without a category filter is also
@@ -86,4 +94,143 @@ export async function prowlarrSearch(query, { allCategories = false, indexerId =
   if (indexerId) params['indexerIds[0]'] = indexerId;
   const results = await prowlarrFetch('/api/v1/search', params);
   return Array.isArray(results) ? results : [];
+}
+
+// Search once per selected language and merge deduplicated results.
+export async function prowlarrSearchWithLanguages(query, opts = {}, languages = []) {
+  if (!languages.length) return prowlarrSearch(query, opts);
+  const seen = new Set();
+  const all = [];
+  for (const lang of languages) {
+    const results = await prowlarrSearch(`${query} ${lang}`, opts).catch(() => []);
+    for (const r of results) {
+      const key = r.downloadUrl || r.title;
+      if (!seen.has(key)) { seen.add(key); all.push(r); }
+    }
+  }
+  return all;
+}
+
+// --- schedule settings -------------------------------------------------------
+
+function parseLanguages(raw) {
+  if (!raw) return [];
+  try { return JSON.parse(raw); } catch { return []; }
+}
+
+export const scheduleSettings = () => {
+  const lastRaw = getSetting(SCHED.lastResult);
+  let lastResult = null;
+  try { lastResult = lastRaw ? JSON.parse(lastRaw) : null; } catch {}
+  const intervalH = Math.max(1, parseInt(getSetting(SCHED.intervalH) || '12', 10));
+  const lastRun = getSetting(SCHED.lastRun) || null;
+  let nextRun = null;
+  if (lastRun && getSetting(SCHED.enabled) === 'true') {
+    nextRun = new Date(new Date(lastRun).getTime() + intervalH * 3_600_000).toISOString();
+  }
+  return {
+    enabled:   getSetting(SCHED.enabled) === 'true',
+    intervalH,
+    indexerId: getSetting(SCHED.indexerId) || '',
+    languages: parseLanguages(getSetting(SCHED.languages)),
+    lastRun,
+    nextRun,
+    lastResult,
+  };
+};
+
+export function saveScheduleSettings(body = {}) {
+  if (body.enabled !== undefined) setSetting(SCHED.enabled, body.enabled ? 'true' : 'false');
+  if (body.intervalH !== undefined) {
+    const h = Math.max(1, Math.min(168, parseInt(body.intervalH, 10) || 12));
+    setSetting(SCHED.intervalH, String(h));
+  }
+  if (body.indexerId !== undefined) setSetting(SCHED.indexerId, String(body.indexerId));
+  if (body.languages !== undefined) {
+    const langs = Array.isArray(body.languages)
+      ? body.languages.filter(l => typeof l === 'string' && l.trim())
+      : [];
+    setSetting(SCHED.languages, JSON.stringify(langs));
+  }
+  restartScheduler();
+  return scheduleSettings();
+}
+
+// --- missing series parts -----------------------------------------------------
+
+function getMissingSeriesParts() {
+  const rows = db.prepare(`
+    SELECT series, CAST(TRIM(series_no) AS REAL) AS sno
+    FROM books
+    WHERE series IS NOT NULL AND TRIM(series) != ''
+      AND series_no IS NOT NULL AND TRIM(series_no) != ''
+    ORDER BY series, CAST(TRIM(series_no) AS REAL)
+  `).all();
+
+  const seriesMap = new Map();
+  for (const { series, sno } of rows) {
+    const n = Math.round(sno);
+    if (!n || n <= 0 || n > 200) continue;
+    if (!seriesMap.has(series)) seriesMap.set(series, new Set());
+    seriesMap.get(series).add(n);
+  }
+
+  const missing = [];
+  for (const [series, parts] of seriesMap) {
+    if (parts.size < 2) continue; // only search series with ≥2 parts already present
+    const max = Math.max(...parts);
+    for (let i = 1; i <= max; i++) {
+      if (!parts.has(i)) missing.push({ series, part: i });
+    }
+  }
+  return missing;
+}
+
+// --- scheduled search execution -----------------------------------------------
+
+export async function runScheduledSearch() {
+  setSetting(SCHED.lastRun, new Date().toISOString());
+
+  const missing = getMissingSeriesParts();
+  const languages = parseLanguages(getSetting(SCHED.languages));
+  const indexerIdRaw = getSetting(SCHED.indexerId);
+  const indexerId = indexerIdRaw ? Number(indexerIdRaw) : null;
+  const opts = { indexerId };
+
+  const all = [];
+  for (const { series, part } of missing.slice(0, 15)) {
+    try {
+      const results = await prowlarrSearchWithLanguages(`${series} ${part}`, opts, languages);
+      for (const r of results.slice(0, 5)) all.push({ series, part, ...r });
+    } catch { /* skip errors per query */ }
+  }
+
+  const summary = {
+    ran:     new Date().toISOString(),
+    found:   all.length,
+    queries: missing.length,
+    results: all,
+  };
+  setSetting(SCHED.lastResult, JSON.stringify(summary));
+  return summary;
+}
+
+// --- scheduler timer ----------------------------------------------------------
+
+let _timer = null;
+
+export function restartScheduler() {
+  if (_timer) { clearTimeout(_timer); _timer = null; }
+  if (getSetting(SCHED.enabled) !== 'true') return;
+
+  const intervalH = Math.max(1, parseInt(getSetting(SCHED.intervalH) || '12', 10));
+  const lastRun = getSetting(SCHED.lastRun);
+  const elapsed = lastRun ? Date.now() - new Date(lastRun).getTime() : Infinity;
+  const delay = Math.max(0, intervalH * 3_600_000 - elapsed);
+
+  _timer = setTimeout(async () => {
+    _timer = null;
+    try { await runScheduledSearch(); } catch {}
+    restartScheduler();
+  }, delay);
 }

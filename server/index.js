@@ -45,6 +45,7 @@ import { mountFolders } from './routes/folders.js';
 import { mountUpdates } from './routes/updates.js';
 import { mountLookup } from './routes/lookup.js';
 import { mountProwlarr } from './routes/prowlarr.js';
+import { restartScheduler as restartProwlarrScheduler } from './prowlarr.js';
 import { fetchBookPopularity, popularityStatus, updateAllPopularity, stopPopularityUpdate } from './popularity.js';
 
 
@@ -1742,6 +1743,7 @@ app.post('/api/popularity/stop', requireAdmin, (req, res) => {
 // and connects to it at once rather than when somebody next opens a page
 scheduleHaPush(VERSION);
 keepHaLinked();
+restartProwlarrScheduler();
 
 const port = process.env.PORT || 8523;
 app.listen(port, () => {

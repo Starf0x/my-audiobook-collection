@@ -1,4 +1,8 @@
-import { prowlarrSettings, saveProwlarrSettings, prowlarrIndexers, prowlarrSearch } from '../prowlarr.js';
+import {
+  prowlarrSettings, saveProwlarrSettings,
+  prowlarrIndexers, prowlarrSearch, prowlarrSearchWithLanguages,
+  scheduleSettings, saveScheduleSettings, runScheduledSearch,
+} from '../prowlarr.js';
 import { requireAdmin } from '../admin.js';
 
 export function mountProwlarr(app, { wrap }) {
@@ -35,7 +39,27 @@ export function mountProwlarr(app, { wrap }) {
     if (!req.query.q) return res.status(400).json({ error: 'Nothing to search for.' });
     const allCategories = req.query.allCategories === '1';
     const indexerId = req.query.indexerId ? Number(req.query.indexerId) : null;
-    const results = await prowlarrSearch(req.query.q, { allCategories, indexerId });
+    const languages = req.query.languages
+      ? String(req.query.languages).split(',').map(l => l.trim()).filter(Boolean)
+      : [];
+    const results = await prowlarrSearchWithLanguages(req.query.q, { allCategories, indexerId }, languages);
     res.json({ results });
+  }));
+
+  app.get('/api/prowlarr/schedule', requireAdmin, (req, res) => {
+    res.json(scheduleSettings());
+  });
+
+  app.post('/api/prowlarr/schedule', requireAdmin, (req, res) => {
+    try {
+      res.json(saveScheduleSettings(req.body));
+    } catch (e) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+
+  app.post('/api/prowlarr/schedule/run', requireAdmin, wrap(async (req, res) => {
+    const result = await runScheduledSearch();
+    res.json(result);
   }));
 }

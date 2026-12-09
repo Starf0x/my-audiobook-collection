@@ -361,4 +361,43 @@ window.begin = async () => {
   await loadHome();
   // after the shelves, so it is the genre that ends up on screen
   await openGenreAsked();
+  // pre-fill the search box from the URL ?q= parameter (used by Prowlarr links)
+  const urlQ = new URLSearchParams(location.search).get('q');
+  if (urlQ && $('#q')) {
+    $('#q').value = urlQ;
+    $('#q').dispatchEvent(new Event('input'));
+  }
+  // admin-only: load Prowlarr scheduled search results into the sidebar
+  if (state.admin) loadMaintenance().catch(() => {});
 };
+
+async function loadMaintenance() {
+  const d = await fetch('/api/prowlarr/schedule').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!d || !d.lastResult || !d.lastResult.results || !d.lastResult.results.length) return;
+  const results = d.lastResult.results;
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const items = results.slice(0, 10).map(r => {
+    const dl = r.downloadUrl
+      ? `<a href="${esc(r.downloadUrl)}" target="_blank" rel="noreferrer noopener" title="Download">↓</a>`
+      : '';
+    const appHref = `/?q=${encodeURIComponent(r.series || '')}`;
+    return `<li style="padding:.3rem .5rem;font-size:.85rem;line-height:1.3">
+      <span style="display:block;font-weight:500">
+        <a href="${esc(appHref)}" title="Search in library">${esc(r.series)} #${esc(String(r.part))}</a>
+      </span>
+      <span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;color:var(--dim,#888)">${esc(r.title)}</span>
+      ${dl ? `<span style="margin-top:.15rem;display:block">${dl}</span>` : ''}
+    </li>`;
+  }).join('');
+  const ran = d.lastResult.ran
+    ? new Date(d.lastResult.ran).toLocaleString()
+    : '';
+  $('#maintTitle').hidden = false;
+  $('#maintRows').hidden = false;
+  $('#maintRows').innerHTML = `
+    <li style="padding:.2rem .5rem;font-size:.75rem;color:var(--dim,#888)">Prowlarr · ${esc(ran)}</li>
+    ${items}
+    ${results.length > 10 ? `<li style="padding:.2rem .5rem;font-size:.75rem;color:var(--dim,#888)">${results.length - 10} more — <a href="/prowlarr">view all</a></li>` : ''}`;
+}
+
