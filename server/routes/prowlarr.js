@@ -3,6 +3,7 @@ import {
   prowlarrIndexers, prowlarrSearch, prowlarrSearchWithLanguages,
   scheduleSettings, saveScheduleSettings, runScheduledSearch, getOpenRequests,
 } from '../prowlarr.js';
+import { getById as getRequestById } from '../requests.js';
 import { requireAdmin } from '../admin.js';
 
 export function mountProwlarr(app, { wrap }) {
@@ -66,4 +67,13 @@ export function mountProwlarr(app, { wrap }) {
   app.get('/api/prowlarr/requests', requireAdmin, (req, res) => {
     res.json({ requests: getOpenRequests() });
   });
+
+  app.post('/api/requests/:id/search', requireAdmin, wrap(async (req, res) => {
+    const request = getRequestById(Number(req.params.id));
+    if (!request) return res.status(404).json({ error: 'Not found' });
+    const { languages, indexerId: rawId } = scheduleSettings();
+    const q = request.author ? request.title + " " + request.author : request.title;
+    const results = await prowlarrSearchWithLanguages(q, { indexerId: rawId || null }, languages);
+    res.json({ results: results.slice(0, 10) });
+  }));
 }
