@@ -1,6 +1,6 @@
 {
   "name": "my-audiobook-collection",
-  "version": "2.15.084",
+  "version": "2.15.095",
   "description": "Web based audiobook collection manager",
   "type": "module",
   "main": "server/index.js",
