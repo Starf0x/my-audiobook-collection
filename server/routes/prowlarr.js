@@ -1,7 +1,7 @@
 import {
   prowlarrSettings, saveProwlarrSettings,
   prowlarrIndexers, prowlarrSearch, prowlarrSearchWithLanguages,
-  scheduleSettings, saveScheduleSettings, runScheduledSearch,
+  scheduleSettings, saveScheduleSettings, runScheduledSearch, getOpenRequests,
 } from '../prowlarr.js';
 import { requireAdmin } from '../admin.js';
 
@@ -62,4 +62,8 @@ export function mountProwlarr(app, { wrap }) {
     const result = await runScheduledSearch();
     res.json(result);
   }));
+
+  app.get('/api/prowlarr/requests', requireAdmin, (req, res) => {
+    res.json({ requests: getOpenRequests() });
+  });
 }
