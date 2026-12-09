@@ -82,7 +82,7 @@ const REFUSED = { __status: 404, error: 'not answered by this harness' };
 // — and the order is the whole point: browse.js declares what the page script
 // uses at its own top level, so a page that loaded them the other way round
 // would be broken in the browser and fine here.
-const scriptsOf = (html) => [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
+const scriptsOf = (html) => [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1].split("?")[0]);
 
 // A page's scripts run in this process, so a promise it never settles arrives
 // here as an unhandled rejection — which by default takes the whole run down on
