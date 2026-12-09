@@ -54,8 +54,39 @@
     <label class="pick">
       <input id="allCats" type="checkbox"> All categories
     </label>
+    <div class="hint" style="margin-top:.5rem;margin-bottom:.25rem">Language filter (appends language keyword to query; leave all unchecked to search all languages):</div>
+    <div class="row" style="flex-wrap:wrap;gap:.25rem .75rem" id="langCheckboxes">
+      <label class="pick" style="margin:0"><input type="checkbox" data-lang="English"> English</label>
+      <label class="pick" style="margin:0"><input type="checkbox" data-lang="Dutch"> Dutch</label>
+      <label class="pick" style="margin:0"><input type="checkbox" data-lang="French"> French</label>
+      <label class="pick" style="margin:0"><input type="checkbox" data-lang="German"> German</label>
+      <label class="pick" style="margin:0"><input type="checkbox" data-lang="Spanish"> Spanish</label>
+    </div>
     <div id="searchStatus" class="hint" hidden></div>
     <div id="results"></div>
+  </section>
+
+  <section class="box">
+    <h3>3 · Scheduled Search</h3>
+    <p class="hint">Automatically searches for missing parts of series in your collection.
+      Only series with at least two parts already present are checked. Uses the same
+      language filter as section 2.</p>
+    <div class="row" style="flex-wrap:wrap;gap:.5rem .75rem;align-items:center">
+      <label class="pick" style="margin:0">
+        <input id="schedEnabled" type="checkbox"> Enabled
+      </label>
+      <label for="schedIndexer" style="margin:0;white-space:nowrap">Indexer:</label>
+      <select id="schedIndexer" style="width:auto;max-width:160px;flex-shrink:0"><option value="">All indexers</option></select>
+      <label for="schedInterval" style="margin:0;white-space:nowrap">Every</label>
+      <input id="schedInterval" type="number" min="1" max="168" value="12" style="width:4.5rem">
+      <span style="color:var(--dim,#888)">hours</span>
+    </div>
+    <div class="row" style="margin-top:.5rem">
+      <button id="schedSave">Save schedule</button>
+      <button id="schedRunNow" class="ghost">Run now</button>
+    </div>
+    <div id="schedStatus" class="hint" style="margin-top:.4rem"></div>
+    <div id="schedResults"></div>
   </section>
 </main>
 
@@ -123,17 +154,21 @@ async function loadSettings() {
 loadSettings();
 
 async function loadIndexers() {
-  const sel = $('#indexerSelect');
   const d = await api('/api/prowlarr/indexers').catch(() => null);
   if (!d || !Array.isArray(d.indexers)) return;
   d.indexers.sort((a, b) => a.name.localeCompare(b.name)).forEach(ix => {
-    const o = document.createElement('option');
-    o.value = ix.id;
-    o.textContent = ix.name;
-    sel.appendChild(o);
+    [$('#indexerSelect'), $('#schedIndexer')].forEach(sel => {
+      const o = document.createElement('option');
+      o.value = ix.id;
+      o.textContent = ix.name;
+      sel.appendChild(o);
+    });
   });
 }
-loadIndexers();
+
+function selectedLanguages() {
+  return [...document.querySelectorAll('#langCheckboxes [data-lang]:checked')].map(c => c.dataset.lang);
+}
 
 $('#toAdmin').onclick = () => { location.href = '/admin'; };
 
@@ -169,6 +204,7 @@ async function runSearch() {
   if (!q) return;
   const allCats = $('#allCats').checked ? '1' : '0';
   const idxId = $('#indexerSelect').value;
+  const langs = selectedLanguages();
 
   const statusEl = $('#searchStatus');
   statusEl.textContent = 'Searching…';
@@ -177,7 +213,9 @@ async function runSearch() {
   $('#searchBtn').disabled = true;
 
   try {
-    const qs = `/api/prowlarr/search?q=${encodeURIComponent(q)}&allCategories=${allCats}${idxId ? '&indexerId=' + encodeURIComponent(idxId) : ''}`;
+    let qs = `/api/prowlarr/search?q=${encodeURIComponent(q)}&allCategories=${allCats}`;
+    if (idxId) qs += `&indexerId=${encodeURIComponent(idxId)}`;
+    if (langs.length) qs += `&languages=${encodeURIComponent(langs.join(','))}`;
     const d = await api(qs);
     statusEl.hidden = true;
     renderResults(d.results || []);
@@ -190,6 +228,95 @@ async function runSearch() {
 
 $('#searchBtn').onclick = runSearch;
 $('#searchQ').addEventListener('keydown', (e) => { if (e.key === 'Enter') runSearch(); });
+
+// --- schedule ----------------------------------------------------------------
+function fmtDateTime(iso) {
+  if (!iso) return '—';
+  try { return new Date(iso).toLocaleString(); } catch { return iso; }
+}
+
+function updateSchedStatus(d) {
+  const parts = [];
+  if (d.lastRun) parts.push(`Last run: ${fmtDateTime(d.lastRun)}`);
+  if (d.nextRun) parts.push(`Next run: ${fmtDateTime(d.nextRun)}`);
+  $('#schedStatus').textContent = parts.join(' · ');
+}
+
+$('#schedSave').onclick = function () {
+  work(this, async () => {
+    const d = await post('/api/prowlarr/schedule', {
+      enabled:   $('#schedEnabled').checked,
+      intervalH: parseInt($('#schedInterval').value, 10) || 12,
+      indexerId: $('#schedIndexer').value,
+      languages: selectedLanguages(),
+    });
+    updateSchedStatus(d);
+    toast('Schedule saved.');
+  });
+};
+
+$('#schedRunNow').onclick = function () {
+  work(this, async () => {
+    $('#schedStatus').textContent = 'Running…';
+    const d = await post('/api/prowlarr/schedule/run');
+    $('#schedStatus').textContent =
+      `Done. ${d.found} result${d.found === 1 ? '' : 's'} across ${d.queries} gap${d.queries === 1 ? '' : 's'}.`;
+    renderSchedResults(d.results || []);
+  });
+};
+
+function renderSchedResults(results) {
+  const el = $('#schedResults');
+  if (!results.length) { el.innerHTML = '<p class="hint">No results found.</p>'; return; }
+  const rows = results.map((r) => {
+    const proto = r.protocol === 'torrent' ? 'torrent' : r.protocol === 'usenet' ? 'usenet' : esc(r.protocol || '');
+    const seeds = r.protocol === 'torrent' ? `${r.seeders ?? '—'}` : '—';
+    const dl = r.downloadUrl
+      ? `<a href="${esc(r.downloadUrl)}" target="_blank" rel="noreferrer noopener" class="ghost" style="font-size:.85em;padding:.15rem .4rem">↓</a>`
+      : '';
+    const appLink = `<a href="/?q=${encodeURIComponent(r.series)}" target="_blank" class="ghost" style="font-size:.85em;padding:.15rem .4rem" title="Search in app">🔍</a>`;
+    return `<tr>
+      <td>${esc(r.series)} #${esc(String(r.part))}${appLink}</td>
+      <td>${esc(r.title)}</td>
+      <td style="white-space:nowrap">${esc(fmtSize(r.size))}</td>
+      <td><span class="badge">${esc(proto)}</span></td>
+      <td style="text-align:right">${esc(seeds)}</td>
+      <td>${dl}</td>
+    </tr>`;
+  }).join('');
+  el.innerHTML = `
+    <p class="hint" style="margin-bottom:.4rem">${esc(results.length)} result${results.length === 1 ? '' : 's'}</p>
+    <div style="overflow-x:auto">
+      <table class="cmp">
+        <tr><th>Looking for</th><th>Title</th><th>Size</th><th>Type</th><th>Seeds</th><th></th></tr>
+        ${rows}
+      </table>
+    </div>`;
+}
+
+async function loadScheduleFull() {
+  const d = await api('/api/prowlarr/schedule').catch(() => null);
+  if (!d) return;
+  $('#schedEnabled').checked = !!d.enabled;
+  if (d.intervalH) $('#schedInterval').value = d.intervalH;
+  // Restore language checkboxes
+  if (d.languages && d.languages.length) {
+    document.querySelectorAll('#langCheckboxes [data-lang]').forEach(cb => {
+      cb.checked = d.languages.includes(cb.dataset.lang);
+    });
+  }
+  // Set schedule indexer after options are loaded
+  if (d.indexerId) {
+    const opt = [...$('#schedIndexer').options].find(o => o.value === String(d.indexerId));
+    if (opt) opt.selected = true;
+  }
+  updateSchedStatus(d);
+  if (d.lastResult && d.lastResult.results && d.lastResult.results.length) {
+    renderSchedResults(d.lastResult.results);
+  }
+}
+
+loadIndexers().then(loadScheduleFull);
 
 function renderResults(results) {
   if (!results.length) {
