@@ -1085,7 +1085,7 @@ async function loadAccounts() {
 async function loadRequests() {
   const d = await api('/api/requests').catch(() => ({ requests: [], open: 0 }));
   state.requests = d.requests;
-  counts('requestList', d.open);
+  counts('requestList', d.requests.length);
   $('#requestList').classList.toggle('wants', !!d.open);
   return d;
 }
