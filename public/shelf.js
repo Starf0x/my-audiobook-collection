@@ -377,7 +377,7 @@ async function loadMaintenance() {
     fetch('/api/requests').then(r => r.ok ? r.json() : null).catch(() => null),
   ]);
   const results = d?.lastResult?.results || [];
-  const requests = (reqData?.requests || []).filter(r => r.state === 'open');
+  const requests = reqData?.requests || [];
   if (!results.length && !requests.length) return;
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
@@ -406,21 +406,52 @@ async function loadMaintenance() {
 
   if (requests.length) {
     html += `<li style="padding:.2rem .5rem;font-size:.75rem;color:var(--dim,#888);margin-top:${results.length ? '.5rem' : '0'}">Requested books</li>`;
-    html += requests.slice(0, 10).map(r => {
-      const appHref = `/?q=${encodeURIComponent(r.title || '')}`;
-      return `<li style="padding:.3rem .5rem;font-size:.85rem;line-height:1.3">
-        <span style="display:block;font-weight:500">
-          <a href="${esc(appHref)}" title="Search in library">${esc(r.title)}</a>
-        </span>
+    html += requests.map(r => {
+      const badge = r.state === 'filled'
+        ? ' <span style="color:var(--ok,green);font-size:.75rem" title="Filled">✓</span>'
+        : r.state === 'declined'
+        ? ' <span style="color:var(--dim,#888);font-size:.75rem" title="Declined">✗</span>'
+        : '';
+      const searchBtn = r.state === 'open'
+        ? ` <button data-rid="${r.id}" style="margin-left:.4rem;font-size:.7rem;cursor:pointer;padding:.1rem .3rem;border:1px solid var(--border,#888);border-radius:.2rem;background:none;vertical-align:middle">Search</button>`
+        : '';
+      return `<li style="padding:.3rem .5rem;font-size:.85rem;line-height:1.3" data-req="${r.id}">
+        <span style="display:block;font-weight:500">${esc(r.title)}${badge}${searchBtn}</span>
         ${r.author ? `<span style="display:block;color:var(--dim,#888)">${esc(r.author)}</span>` : ''}
+        <div class="req-res-${r.id}" style="display:none;font-size:.8rem;padding:.2rem 0"></div>
       </li>`;
     }).join('');
-    if (requests.length > 10)
-      html += `<li style="padding:.2rem .5rem;font-size:.75rem;color:var(--dim,#888)">${requests.length - 10} more requested</li>`;
   }
 
   $('#maintTitle').hidden = false;
   $('#maintRows').hidden = false;
   $('#maintRows').innerHTML = html;
+  $('#maintRows').querySelectorAll('button[data-rid]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.rid;
+      btn.disabled = true;
+      btn.textContent = '…';
+      const container = document.querySelector('.req-res-' + id);
+      try {
+        const res = await fetch('/api/requests/' + id + '/search', { method: 'POST' });
+        const data = res.ok ? await res.json() : null;
+        if (container) {
+          container.style.display = '';
+          if (!data || !data.results.length) {
+            container.textContent = 'Nothing found on Prowlarr.';
+          } else {
+            container.innerHTML = data.results.map(r =>
+              '<div style="padding:.1rem 0">' +
+              (r.downloadUrl ? '<a href="' + esc(r.downloadUrl) + '" target="_blank" rel="noreferrer noopener">↓</a> ' : '') +
+              esc(r.title) +
+              '</div>'
+            ).join('');
+          }
+        }
+      } catch { if (container) { container.style.display = ''; container.textContent = 'Search failed.'; } }
+      btn.textContent = 'Search';
+      btn.disabled = false;
+    });
+  });
 }
 
