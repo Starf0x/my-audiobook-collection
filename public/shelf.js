@@ -408,16 +408,17 @@ async function loadMaintenance() {
     html += `<li style="padding:.2rem .5rem;font-size:.75rem;color:var(--dim,#888);margin-top:${results.length ? '.5rem' : '0'}">Requested books</li>`;
     html += requests.map(r => {
       const badge = r.state === 'filled'
-        ? ' <span style="color:var(--ok,green);font-size:.75rem" title="Filled">✓</span>'
+        ? '<span style="color:var(--ok,green);font-size:.75rem;margin-left:.2rem" title="Filled">✓</span>'
         : r.state === 'declined'
-        ? ' <span style="color:var(--dim,#888);font-size:.75rem" title="Declined">✗</span>'
+        ? '<span style="color:var(--dim,#888);font-size:.75rem;margin-left:.2rem" title="Declined">✗</span>'
         : '';
       const searchBtn = r.state === 'open'
-        ? ` <button data-rid="${r.id}" style="margin-left:.4rem;font-size:.7rem;cursor:pointer;padding:.1rem .3rem;border:1px solid var(--border,#888);border-radius:.2rem;background:none;vertical-align:middle">Search</button>`
+        ? `<button data-rid="${r.id}" style="font-size:.7rem;cursor:pointer;padding:.1rem .35rem;border:1px solid var(--border,#888);border-radius:.2rem;background:none">Search</button>`
         : '';
-      return `<li style="padding:.3rem .5rem;font-size:.85rem;line-height:1.3;display:block" data-req="${r.id}">
-        <span style="display:block;font-weight:500">${esc(r.title)}${badge}${searchBtn}</span>
-        ${r.author ? `<span style="display:block;color:var(--dim,#888)">${esc(r.author)}</span>` : ''}
+      const right = searchBtn || esc(r.author || '');
+      return `<li style="display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--panel2);border-radius:8px;margin-bottom:5px;padding:5px 10px;cursor:default;font-size:.85rem" data-req="${r.id}">
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${esc(r.title)}${badge}</span>
+        <span style="color:var(--dim,#888);font-size:.8rem;white-space:nowrap;flex:none">${right}</span>
         <div class="req-res-${r.id}" style="display:none;font-size:.8rem;padding:.2rem 0"></div>
       </li>`;
     }).join('');
