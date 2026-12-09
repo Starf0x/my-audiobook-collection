@@ -233,7 +233,8 @@ export async function runScheduledSearch() {
     reqQueries: openReqs.length,
     reqResults: reqAll,
   };
-  setSetting(SCHED.lastResult, JSON.stringify(summary));
+  setSetting(SCHED.lastResult,
+    openRequests: getOpenRequests(), JSON.stringify(summary));
   return summary;
 }
 
