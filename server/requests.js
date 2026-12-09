@@ -67,6 +67,10 @@ export function askFor({ who, author, title, note = '' }) {
 // --- reading --------------------------------------------------------------
 
 export const openOnes = () => db.prepare("SELECT * FROM requests WHERE state = 'open' ORDER BY asked_at").all().map(row);
+export const getById = (id) => {
+  const r = db.prepare('SELECT * FROM requests WHERE id = ?').get(id);
+  return r ? { ...r, told: !!r.told } : null;
+};
 
 export const howManyOpen = () => db.prepare("SELECT COUNT(*) AS n FROM requests WHERE state = 'open'").get().n;
 
