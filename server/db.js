@@ -163,6 +163,8 @@ try { db.exec("ALTER TABLE progress ADD COLUMN via TEXT NOT NULL DEFAULT ''"); }
 // says so reliably — there is no tag for it, and a publisher who abridges rarely
 // puts it in the title — so it is the owner's to state, and unstated is the
 // honest default. 0 is "nobody has said", not "abridged".
+// 'import': a folder deleted from the import folder, put back there and not filed
+try { db.exec("ALTER TABLE trash ADD COLUMN came_from TEXT NOT NULL DEFAULT ''"); } catch { /* already there */ }
 try { db.exec('ALTER TABLE books ADD COLUMN unabridged INTEGER NOT NULL DEFAULT 0'); } catch { /* already there */ }
 // When this listener first opened this book, so "how long did they take over
 // it" can be answered. `updated` has always been the *last* time they touched

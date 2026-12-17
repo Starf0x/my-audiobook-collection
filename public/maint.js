@@ -458,7 +458,7 @@ $('#trashList').onclick = async () => {
     ${d.items.map((t) => `<div class="fix">
       <div>
         <strong>${esc(t.title)}</strong>
-        <div class="sub">${esc(t.genre)} · ${esc(t.author)}${t.series ? ' · ' + esc(t.series) : ''} · ${t.files} file(s)</div>
+        <div class="sub">${t.came_from === 'import' ? 'From the import folder' : `${esc(t.genre)} · ${esc(t.author)}${t.series ? ' · ' + esc(t.series) : ''}`} · ${t.files} file(s)</div>
         <div class="sub">Deleted ${esc(t.deleted_at.slice(0, 16).replace('T', ' '))} ·
           ${t.onDisk ? `${t.daysLeft} day(s) left` : '<span class="missing">files already gone</span>'}</div>
       </div>
