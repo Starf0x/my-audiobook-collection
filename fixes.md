@@ -39,6 +39,15 @@ project shares.
 
 ## In the app
 
+### Genres could not be renamed from the admin page (2.15.117)
+
+The ✎ rename button only existed on the listening page (`shelf.js`), and only
+showed on mouse hover, so on a phone or tablet it never appeared. The admin
+page (`app.js`) listed folder names with no button and ignored the labels set.
+`promptGenreRename` now lives in `browse.js`, shared by both pages; the admin
+list shows labels and the ✎; on touch screens the ✎ is always visible.
+Lesson: a feature added to one of the two genre lists has to be added to both.
+
 ### Loading bar showed over the sign-in card (2.15.106)
 
 The splash (`#splash`, icon plus progress bar) is in the page from the first
