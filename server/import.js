@@ -390,7 +390,7 @@ const prefixed = (dir, prefix) => {
 // rename what they are given, and neither used to ask where it came from: the
 // admin page never sends anything else, but "the page never sends that" is not a
 // check, and the body of a request is not the page.
-function fromImportFolder(source) {
+export function fromImportFolder(source) {
   if (!source || !fs.existsSync(source)) throw new Error('That import folder is no longer there');
   const root = getSetting('importPath');
   if (!root || !inside(root, source)) {
@@ -404,19 +404,6 @@ export function skipImport(source) {
   fs.renameSync(source, target);
   forgetCandidate(source);
   return { skipped: target };
-}
-
-// Not wanted at all: the folder and everything in it is deleted from the import
-// folder for good, after the page has asked. Never the import folder itself.
-export function deleteImport(source) {
-  fromImportFolder(source);
-  if (path.resolve(source) === path.resolve(getSetting('importPath'))) {
-    throw new Error('That is the import folder itself, which this app will not delete.');
-  }
-  fs.rmSync(source, { recursive: true, force: true });
-  pruneEmptyParents(source);
-  forgetCandidate(source);
-  return { deleted: source };
 }
 
 export async function importBook({ source, genre, author, series, seriesNo, title, replace }) {
@@ -500,7 +487,7 @@ export function deleteAllReplaced() {
 
 // A book nested under author and series folders leaves those behind. Drop them
 // while they are empty, never the import folder itself.
-function pruneEmptyParents(source) {
+export function pruneEmptyParents(source) {
   const root = path.resolve(getSetting('importPath'));
   let dir = path.resolve(path.dirname(source));
   while (dir !== root && dir.startsWith(root + path.sep)) {

@@ -726,11 +726,11 @@ function drawImportPage() {
   document.querySelectorAll('#books button[data-del]').forEach((b) => {
     b.onclick = async () => {
       const c = d.candidates[Number(b.dataset.del)];
-      if (!confirm(`Delete ${c.name} from the import folder?\n\n${c.files} file(s) in ${c.where} are deleted for good. This cannot be undone.`)) return;
+      if (!confirm(`Move ${c.name} to the trash?\n\nIts ${c.files} file(s) are kept for 30 days, and Put back returns them to the import folder.`)) return;
       b.disabled = true;
       try {
         await post('/api/import/delete', { source: c.path });
-        toast(`Deleted ${c.name} from the import folder.`);
+        toast(`${c.name} is in the trash.`);
       } catch (e) { toast(e.message); }
       $('#importList').onclick('keep');
     };

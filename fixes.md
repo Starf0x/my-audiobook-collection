@@ -41,10 +41,11 @@ project shares.
 
 ### Delete button in the import list (2.15.150)
 
-Each import candidate has a Delete button. After a confirm it deletes that
-folder from the import folder for good (`POST /api/import/delete`), drops any
-now-empty parent folders and takes the row off the list. It only accepts a
-folder inside the import folder, never the import folder itself.
+Each import candidate has a Delete button. After a confirm it moves that
+folder to `<import folder>/.trash` (`POST /api/import/delete`), recorded in the
+trash table with `came_from = 'import'`, so it shows in Trash, is kept 30 days,
+and Put back returns it to the import folder without filing it in the library.
+Only folders inside the import folder, never the import folder itself.
 
 ### Import flags books the library already has (2.15.139)
 
