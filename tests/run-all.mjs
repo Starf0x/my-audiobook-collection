@@ -23,6 +23,7 @@ process.env.USAGE_OPTOUT = '1';
 
 const PORTABLE = [
   'series-complete',
+  'likeness',
   'usage',
   'series-online',
   'abs-contract',

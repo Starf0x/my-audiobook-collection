@@ -11,7 +11,7 @@ import { countsAsRead, keptOne, readCount } from './finished.js';
 import { scan, progress, lastSkipped, forgetSkipped } from './scan.js';
 import { applyMetadata, anyWriting, GOOGLE_COUNTRIES } from './google.js';
 import { candidates, genreFolders, importBook, compareWithExisting, skipImport, listReplaced,
-  deleteReplaced, deleteAllReplaced, fileProgress, importState, lookAgain, clean } from './import.js';
+  deleteReplaced, deleteAllReplaced, fileProgress, importState, lookAgain, clean, compareBook } from './import.js';
 import { unlock, lock, isAdmin, requireAdmin, tokenOf, unclaimed, claim as claimAdmin, adminName, adminState,
   weakContainerPassword, SHORTEST as PASSWORD_FLOOR } from './admin.js';
 import { requestAccount, signIn, signOut, listenerOf, decide, remove, withStats,
@@ -574,6 +574,9 @@ app.get('/api/import', requireAdmin, wrap(async (req, res) => {
 // copies compare? Asked before an import, so nothing is overwritten unseen.
 app.get('/api/import/compare', requireAdmin, wrap(async (req, res) =>
   res.json(await compareWithExisting(req.query))));
+// The incoming folder against the library book it looks most like (Compare)
+app.get('/api/import/likeness', requireAdmin, wrap(async (req, res) =>
+  res.json(await compareBook(req.query))));
 // Not importing it: the folder stays, renamed so it says so, and is not offered again
 app.post('/api/import/skip', requireAdmin, wrap(async (req, res) =>
   res.json(await alone('Setting that copy aside', () => skipImport(req.body.source)))));

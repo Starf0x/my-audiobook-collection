@@ -436,6 +436,9 @@ table.cmp th, table.cmp td { text-align: left; padding: 5px 8px; border-bottom: 
 table.cmp th { color: var(--dim); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
 table.cmp td:first-child { color: var(--dim); }
 table.cmp td.better { color: #7ee2a8; font-weight: 600; }
+table.cmp tr.differs td:not(:first-child) { color: #ffd28a; }
+.sub.match { color: #ffd28a; }
+.sub.match.high { color: #ffa8a8; font-weight: 600; }
 /* A volume you do not have, as one line in a list under its series.
 
    It used to be a full card — a drawn cover, a heading, the author, badges, a

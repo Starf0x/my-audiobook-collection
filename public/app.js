@@ -713,11 +713,15 @@ function drawImportPage() {
       <strong>${esc(c.name)}</strong>
       <div class="sub">${esc(c.where)}</div>
       <div class="sub">${c.files} file(s)${c.album ? ' · album: ' + esc(c.album) : ''}${c.artist ? ' · author: ' + esc(c.artist) : ''}</div>
+      ${c.match ? `<div class="sub match ${c.match.pct >= 85 ? 'high' : ''}">${c.match.pct}% like ${esc(c.match.author)} / ${esc(c.match.title)} already in ${esc(c.match.genre)}</div>` : ''}
     </div>
-    <div class="actions"><a class="button-link" href="https://www.goodreads.com/search?q=${encodeURIComponent((c.album || c.name) + (c.artist ? ' ' + c.artist : ''))}" target="_blank" rel="noopener">GoodReads</a><button data-pick="${from + i}">Import this</button></div>
+    <div class="actions">${c.match ? `<button class="ghost" data-like="${from + i}">Compare</button>` : ''}<a class="button-link" href="https://www.goodreads.com/search?q=${encodeURIComponent((c.album || c.name) + (c.artist ? ' ' + c.artist : ''))}" target="_blank" rel="noopener">GoodReads</a><button data-pick="${from + i}">Import this</button></div>
   </div>`).join('') + pager;
   document.querySelectorAll('#books button[data-pick]').forEach((b) => {
     b.onclick = () => importForm(d, d.candidates[Number(b.dataset.pick)]);
+  });
+  document.querySelectorAll('#books button[data-like]').forEach((b) => {
+    b.onclick = () => compareLikeness(d.candidates[Number(b.dataset.like)], b);
   });
   document.querySelectorAll('#books #iPrev').forEach((b) => { b.onclick = () => { importPage--; drawImportPage(); }; });
   document.querySelectorAll('#books #iNext').forEach((b) => { b.onclick = () => { importPage++; drawImportPage(); }; });
@@ -990,6 +994,53 @@ function askConflict(body, clash) {
     $('#importList').onclick('keep');
   };
   $('#conflict').showModal();
+}
+
+// An import candidate next to the library book it looks most like: every
+// value either side has, the better side of each sound value marked.
+async function compareLikeness(c, btn) {
+  btn.disabled = true;
+  const bar = newBar('Reading both copies…');
+  let r;
+  try {
+    r = await api('/api/import/likeness?' + new URLSearchParams({ source: c.path, id: c.match.id }));
+  } catch (e) {
+    return toast(e.message);
+  } finally {
+    bar.done(0);
+    btn.disabled = false;
+  }
+  const { existing: a, incoming: b } = r;
+  const khz = (n) => (n ? (n / 1000).toFixed(1) + ' kHz' : '—');
+  const txt = (v) => esc(v || '—');
+  const same = (x, y) => String(x || '').trim().toLowerCase() === String(y || '').trim().toLowerCase();
+  // [label, library, incoming, which is better (+1 incoming, -1 library), facts differ]
+  const rows = [
+    ['Bit rate', `${a.bitrate || '—'} kbps`, `${b.bitrate || '—'} kbps`, Math.sign(b.bitrate - a.bitrate)],
+    ['Sample rate', khz(a.sampleRate), khz(b.sampleRate), Math.sign(b.sampleRate - a.sampleRate)],
+    ['Channels', a.channels || '—', b.channels || '—', Math.sign(b.channels - a.channels)],
+    ['Format', `${txt(a.codec)}${a.lossless ? ' · lossless' : ''}`, `${txt(b.codec)}${b.lossless ? ' · lossless' : ''}`, Math.sign(b.lossless - a.lossless)],
+    ['Playing time', hm(a.duration), hm(b.duration), Math.sign(Math.round(b.duration / 60) - Math.round(a.duration / 60))],
+    ['Files', a.files, b.files, 0],
+    ['Size', kb(a.bytes), kb(b.bytes), 0],
+    ['Title', txt(a.title), txt(b.title), 0, !same(a.title, b.title)],
+    ['Author', txt(a.author), txt(b.author), 0, !same(a.author, b.author)],
+    ['Narrator', txt(a.narrator), txt(b.narrator), 0, !same(a.narrator, b.narrator)],
+    ['Series', txt(a.series) + (a.seriesNo ? ' #' + a.seriesNo : ''), txt(b.series) + (b.seriesNo ? ' #' + b.seriesNo : ''), 0,
+      !same(a.series, b.series) || (a.seriesNo || 0) !== (b.seriesNo || 0)],
+    ['Year', txt(a.year), txt(b.year), 0, !same(a.year, b.year)],
+    ['Genre', txt(a.genre), txt(b.genre), 0, !same(a.genre, b.genre)],
+    ['Folder', txt(a.path), txt(b.path), 0],
+  ];
+  $('#lWhere').textContent = `${c.match.pct}% alike. Green is the better copy on that line; amber values differ between the two.`;
+  $('#lTable').innerHTML = `<table class="cmp">
+    <tr><th></th><th>In the library now</th><th>The new copy</th></tr>
+    ${rows.map(([label, l, rr, better, differs]) => `<tr${differs ? ' class="differs"' : ''}><td>${label}</td>
+      <td class="${better < 0 ? 'better' : ''}${label === 'Folder' ? ' mono' : ''}">${l}</td>
+      <td class="${better > 0 ? 'better' : ''}${label === 'Folder' ? ' mono' : ''}">${rr}</td></tr>`).join('')}
+  </table>`;
+  $('#lClose').onclick = () => $('#likeDlg').close();
+  $('#likeDlg').showModal();
 }
 
 // --- cover files no book uses any more ---------------------------------

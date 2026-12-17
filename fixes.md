@@ -39,6 +39,18 @@ project shares.
 
 ## In the app
 
+### Import flags books the library already has (2.15.139)
+
+Each import candidate is matched against every library book by title (most
+weight), author (or the author's name in a surrounding folder) and series
+number, and the best match of 50% or more shows on the row as "N% like …".
+Two books of one series with different numbers are halved, so "Book 1" and
+"Book 2" don't read as the same book. A Compare button opens both copies side
+by side: bit rate, sample rate (Hz), channels, format, playing time, files,
+size, and the title, author, narrator, series, year, genre and folder. Matches
+are worked out on every list request, not cached, since the library changes.
+Logic lives in `server/likeness.js`, tested by `tests/likeness.mjs`.
+
 ### Prowlarr removed (2.15.128)
 
 The Prowlarr page, its settings, its hourly scheduled search and the Search
