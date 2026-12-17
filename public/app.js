@@ -715,13 +715,25 @@ function drawImportPage() {
       <div class="sub">${c.files} file(s)${c.album ? ' · album: ' + esc(c.album) : ''}${c.artist ? ' · author: ' + esc(c.artist) : ''}</div>
       ${c.match ? `<div class="sub match ${c.match.pct >= 85 ? 'high' : ''}">${c.match.pct}% like ${esc(c.match.author)} / ${esc(c.match.title)} already in ${esc(c.match.genre)}</div>` : ''}
     </div>
-    <div class="actions">${c.match ? `<button class="ghost" data-like="${from + i}">Compare</button>` : ''}<a class="button-link" href="https://www.goodreads.com/search?q=${encodeURIComponent((c.album || c.name) + (c.artist ? ' ' + c.artist : ''))}" target="_blank" rel="noopener">GoodReads</a><button data-pick="${from + i}">Import this</button></div>
+    <div class="actions">${c.match ? `<button class="ghost" data-like="${from + i}">Compare</button>` : ''}<a class="button-link" href="https://www.goodreads.com/search?q=${encodeURIComponent((c.album || c.name) + (c.artist ? ' ' + c.artist : ''))}" target="_blank" rel="noopener">GoodReads</a><button class="ghost danger" data-del="${from + i}">Delete</button><button data-pick="${from + i}">Import this</button></div>
   </div>`).join('') + pager;
   document.querySelectorAll('#books button[data-pick]').forEach((b) => {
     b.onclick = () => importForm(d, d.candidates[Number(b.dataset.pick)]);
   });
   document.querySelectorAll('#books button[data-like]').forEach((b) => {
     b.onclick = () => compareLikeness(d.candidates[Number(b.dataset.like)], b);
+  });
+  document.querySelectorAll('#books button[data-del]').forEach((b) => {
+    b.onclick = async () => {
+      const c = d.candidates[Number(b.dataset.del)];
+      if (!confirm(`Delete ${c.name} from the import folder?\n\n${c.files} file(s) in ${c.where} are deleted for good. This cannot be undone.`)) return;
+      b.disabled = true;
+      try {
+        await post('/api/import/delete', { source: c.path });
+        toast(`Deleted ${c.name} from the import folder.`);
+      } catch (e) { toast(e.message); }
+      $('#importList').onclick('keep');
+    };
   });
   document.querySelectorAll('#books #iPrev').forEach((b) => { b.onclick = () => { importPage--; drawImportPage(); }; });
   document.querySelectorAll('#books #iNext').forEach((b) => { b.onclick = () => { importPage++; drawImportPage(); }; });

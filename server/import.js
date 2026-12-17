@@ -406,6 +406,19 @@ export function skipImport(source) {
   return { skipped: target };
 }
 
+// Not wanted at all: the folder and everything in it is deleted from the import
+// folder for good, after the page has asked. Never the import folder itself.
+export function deleteImport(source) {
+  fromImportFolder(source);
+  if (path.resolve(source) === path.resolve(getSetting('importPath'))) {
+    throw new Error('That is the import folder itself, which this app will not delete.');
+  }
+  fs.rmSync(source, { recursive: true, force: true });
+  pruneEmptyParents(source);
+  forgetCandidate(source);
+  return { deleted: source };
+}
+
 export async function importBook({ source, genre, author, series, seriesNo, title, replace }) {
   const dest = destinationFor({ genre, author, series, title });
   fromImportFolder(source);

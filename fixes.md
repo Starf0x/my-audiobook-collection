@@ -39,6 +39,13 @@ project shares.
 
 ## In the app
 
+### Delete button in the import list (2.15.150)
+
+Each import candidate has a Delete button. After a confirm it deletes that
+folder from the import folder for good (`POST /api/import/delete`), drops any
+now-empty parent folders and takes the row off the list. It only accepts a
+folder inside the import folder, never the import folder itself.
+
 ### Import flags books the library already has (2.15.139)
 
 Each import candidate is matched against every library book by title (most
