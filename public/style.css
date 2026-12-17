@@ -1215,6 +1215,9 @@ body.now-playing { height: 100dvh; overflow: hidden; display: flex; flex-directi
   opacity: 1; transition: opacity .35s ease;
 }
 #splash.hiding { opacity: 0; }
+/* Not over the sign-in gate: `begin` only runs once somebody is signed in, so
+   until then the bar would sit at 0% over the name and password fields. */
+body:has(#gate:not([hidden])) #splash { display: none; }
 .splash-icon { width: 88px; height: 88px; }
 .splash-loading {
   display: flex; flex-direction: column; align-items: center; gap: 5px;
