@@ -5,6 +5,7 @@ import { db, getSetting, getLibraries } from './db.js';
 import { dirs, audioFiles, discFiles, DISC, addOne, seriesFromTags, NOT_IMPORTED, REPLACED } from './scan.js';
 import { lane, pool } from './pool.js';
 import { inside } from './safepath.js';
+import { bestMatch, words, titleOf } from './likeness.js';
 
 // One progress object for every operation that shifts files about: importing,
 // moving a book and emptying it into the trash all report through it.
@@ -162,10 +163,23 @@ export async function candidates({ refresh = false } = {}) {
       importState.changed++;
     }
     checkInBackground(root);
-    return { items: cache.items, cachedAt: cache.at, fromCache: true };
+    return { items: withMatches(cache.items), cachedAt: cache.at, fromCache: true };
   }
   const items = await build(root, false);
-  return { items, cachedAt: cache.at, fromCache: false };
+  return { items: withMatches(items), cachedAt: cache.at, fromCache: false };
+}
+
+// Each candidate with the library book it most looks like, and how much, worked
+// out on every ask rather than kept: the library changes between two looks.
+function withMatches(items) {
+  const books = db.prepare('SELECT id, genre, author, series, series_no, title FROM books').all()
+    .map((b) => ({ ...b, _t: words(b.title), _a: words(b.author) }));
+  if (!books.length) return items;
+  return items.map((c) => {
+    const m = bestMatch({ ...c, _t: words(titleOf(c)) }, books);
+    return m ? { ...c, match: { pct: m.pct, id: m.book.id, genre: m.book.genre, author: m.book.author,
+      series: m.book.series, title: m.book.title } } : c;
+  });
 }
 
 // Re-read only when the set of book folders differs from what the list was built
@@ -331,6 +345,37 @@ export async function compareWithExisting({ source, genre, author, series, title
   if (!fs.existsSync(dest)) return { exists: false, dest };
   const [incoming, existing] = await Promise.all([qualityOf(source), qualityOf(dest)]);
   return { exists: true, dest, incoming, existing };
+}
+
+// An incoming folder side by side with a library book: the sound of both and
+// everything the tags or the library say about each.
+export async function compareBook({ source, id }) {
+  fromImportFolder(source);
+  const b = db.prepare('SELECT * FROM books WHERE id = ?').get(Number(id));
+  if (!b) throw new Error('That book is no longer in the library');
+  if (!fs.existsSync(b.path)) throw new Error(`The library copy is not on disk: ${b.path}`);
+  const tagsOf = async (dir) => {
+    const first = audioFiles(dir)[0] || (discFiles(dir) || [])[0];
+    if (!first) return {};
+    try {
+      const t = await lane(() => parseFile(first));
+      const c = t.common || {};
+      const s = seriesFromTags(t);
+      return {
+        title: c.album || c.title || '', author: c.artist || c.albumartist || '',
+        narrator: c.composer?.[0] || '', year: c.year ? String(c.year) : '',
+        genre: c.genre?.[0] || '', series: s.name || '', seriesNo: s.no || 0,
+      };
+    } catch { return {}; }
+  };
+  const [inQ, exQ, inT] = await Promise.all([qualityOf(source), qualityOf(b.path), tagsOf(source)]);
+  return {
+    incoming: { ...inQ, ...inT, path: source },
+    existing: {
+      ...exQ, path: b.path, title: b.title, author: b.author, narrator: b.narrator || '',
+      year: b.year || '', genre: b.genre, series: b.series || b.tag_series || '', seriesNo: b.series_no || 0,
+    },
+  };
 }
 
 const prefixed = (dir, prefix) => {
