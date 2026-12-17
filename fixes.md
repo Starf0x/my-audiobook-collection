@@ -39,6 +39,13 @@ project shares.
 
 ## In the app
 
+### Prowlarr removed (2.15.128)
+
+The Prowlarr page, its settings, its hourly scheduled search and the Search
+button on requested books are gone (`server/prowlarr.js`, `server/routes/prowlarr.js`,
+`public/prowlarr.html`). The Maintenance sidebar now lists only requested books.
+Old `prowlarr_*` settings rows stay in the database unused; nothing reads them.
+
 ### Genres could not be renamed from the admin page (2.15.117)
 
 The ✎ rename button only existed on the listening page (`shelf.js`), and only
