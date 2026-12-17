@@ -353,98 +353,38 @@ window.begin = async () => {
   await loadHome();
   // after the shelves, so it is the genre that ends up on screen
   await openGenreAsked();
-  // pre-fill the search box from the URL ?q= parameter (used by Prowlarr links)
+  // pre-fill the search box from the URL ?q= parameter
   const urlQ = new URLSearchParams(location.search).get('q');
   if (urlQ && $('#q')) {
     $('#q').value = urlQ;
     $('#q').dispatchEvent(new Event('input'));
   }
-  // admin-only: load Prowlarr scheduled search results into the sidebar
+  // admin-only: load requested books into the sidebar
   if (state.admin) loadMaintenance().catch(() => {});
 };
 
 async function loadMaintenance() {
-  const [d, reqData] = await Promise.all([
-    fetch('/api/prowlarr/schedule').then(r => r.ok ? r.json() : null).catch(() => null),
-    fetch('/api/requests').then(r => r.ok ? r.json() : null).catch(() => null),
-  ]);
-  const results = d?.lastResult?.results || [];
+  const reqData = await fetch('/api/requests').then(r => r.ok ? r.json() : null).catch(() => null);
   const requests = reqData?.requests || [];
-  if (!results.length && !requests.length) return;
+  if (!requests.length) return;
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let html = '';
-
-  if (results.length) {
-    const ran = d.lastResult.ran ? new Date(d.lastResult.ran).toLocaleString() : '';
-    html += `<li style="padding:.2rem .5rem;font-size:.75rem;color:var(--dim,#888)">Prowlarr · ${esc(ran)}</li>`;
-    html += results.slice(0, 10).map(r => {
-      const dl = r.downloadUrl
-        ? `<a href="${esc(r.downloadUrl)}" target="_blank" rel="noreferrer noopener" title="Download">↓</a>`
-        : '';
-      const appHref = `/?q=${encodeURIComponent(r.series || '')}`;
-      return `<li style="padding:.3rem .5rem;font-size:.85rem;line-height:1.3">
-        <span style="display:block;font-weight:500">
-          <a href="${esc(appHref)}" title="Search in library">${esc(r.series)} #${esc(String(r.part))}</a>
-        </span>
-        <span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;color:var(--dim,#888)">${esc(r.title)}</span>
-        ${dl ? `<span style="margin-top:.15rem;display:block">${dl}</span>` : ''}
-      </li>`;
-    }).join('');
-    if (results.length > 10)
-      html += `<li style="padding:.2rem .5rem;font-size:.75rem;color:var(--dim,#888)">${results.length - 10} more — <a href="/prowlarr">view all</a></li>`;
-  }
-
-  if (requests.length) {
-    html += `<li style="padding:.2rem .5rem;font-size:.75rem;color:var(--dim,#888);margin-top:${results.length ? '.5rem' : '0'}">Requested books</li>`;
-    html += requests.map(r => {
-      const badge = r.state === 'filled'
-        ? '<span style="color:var(--ok,green);font-size:.75rem;margin-left:.2rem" title="Filled">✓</span>'
-        : r.state === 'declined'
-        ? '<span style="color:var(--dim,#888);font-size:.75rem;margin-left:.2rem" title="Declined">✗</span>'
-        : '';
-      const searchBtn = r.state === 'open'
-        ? `<button data-rid="${r.id}" style="font-size:.7rem;cursor:pointer;padding:.1rem .35rem;border:1px solid var(--border,#888);border-radius:.2rem;background:none">Search</button>`
-        : '';
-      const right = searchBtn || esc(r.author || '');
-      return `<li style="display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--panel2);border-radius:8px;margin-bottom:5px;padding:5px 10px;cursor:default;font-size:.85rem" data-req="${r.id}">
-        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${esc(r.title)}${badge}</span>
-        <span style="color:var(--dim,#888);font-size:.8rem;white-space:nowrap;flex:none">${right}</span>
-        <div class="req-res-${r.id}" style="display:none;font-size:.8rem;padding:.2rem 0"></div>
-      </li>`;
-    }).join('');
-  }
+  let html = `<li style="padding:.2rem .5rem;font-size:.75rem;color:var(--dim,#888)">Requested books</li>`;
+  html += requests.map(r => {
+    const badge = r.state === 'filled'
+      ? '<span style="color:var(--ok,green);font-size:.75rem;margin-left:.2rem" title="Filled">✓</span>'
+      : r.state === 'declined'
+      ? '<span style="color:var(--dim,#888);font-size:.75rem;margin-left:.2rem" title="Declined">✗</span>'
+      : '';
+    return `<li style="display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--panel2);border-radius:8px;margin-bottom:5px;padding:5px 10px;cursor:default;font-size:.85rem" data-req="${r.id}">
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${esc(r.title)}${badge}</span>
+      <span style="color:var(--dim,#888);font-size:.8rem;white-space:nowrap;flex:none">${esc(r.author || '')}</span>
+    </li>`;
+  }).join('');
 
   $('#maintTitle').hidden = false;
   $('#maintRows').hidden = false;
   $('#maintRows').innerHTML = html;
-  $('#maintRows').querySelectorAll('button[data-rid]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const id = btn.dataset.rid;
-      btn.disabled = true;
-      btn.textContent = '…';
-      const container = document.querySelector('.req-res-' + id);
-      try {
-        const res = await fetch('/api/requests/' + id + '/search', { method: 'POST' });
-        const data = res.ok ? await res.json() : null;
-        if (container) {
-          container.style.display = '';
-          if (!data || !data.results.length) {
-            container.textContent = 'Nothing found on Prowlarr.';
-          } else {
-            container.innerHTML = data.results.map(r =>
-              '<div style="padding:.1rem 0">' +
-              (r.downloadUrl ? '<a href="' + esc(r.downloadUrl) + '" target="_blank" rel="noreferrer noopener">↓</a> ' : '') +
-              esc(r.title) +
-              '</div>'
-            ).join('');
-          }
-        }
-      } catch { if (container) { container.style.display = ''; container.textContent = 'Search failed.'; } }
-      btn.textContent = 'Search';
-      btn.disabled = false;
-    });
-  });
 }
 

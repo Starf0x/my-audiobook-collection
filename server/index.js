@@ -44,8 +44,6 @@ import { mountMusicAssistant } from './routes/music-assistant.js';
 import { mountFolders } from './routes/folders.js';
 import { mountUpdates } from './routes/updates.js';
 import { mountLookup } from './routes/lookup.js';
-import { mountProwlarr } from './routes/prowlarr.js';
-import { restartScheduler as restartProwlarrScheduler } from './prowlarr.js';
 import { fetchBookPopularity, popularityStatus, updateAllPopularity, stopPopularityUpdate } from './popularity.js';
 
 
@@ -135,7 +133,6 @@ const page = (name) => (req, res) => res.sendFile(path.join(PUBLIC, name), { hea
 app.get('/', page('listen.html'));
 app.get('/admin', page('index.html'));
 app.get('/ha', page('ha.html'));
-app.get('/prowlarr', page('prowlarr.html'));
 app.get('/accounts', page('accounts.html'));
 // The player on its own: one book, one play/pause, nothing to scroll (§8).
 app.get('/player', page('player.html'));
@@ -1666,8 +1663,6 @@ app.post('/api/progress', (req, res) => {
 // Metadata lookup and writing it: server/routes/lookup.js
 mountLookup(app, { wrap, ensureGenre });
 
-// Prowlarr indexer search: server/routes/prowlarr.js
-mountProwlarr(app, { wrap });
 
 
 // --- anything thrown that nothing caught --------------------------------
@@ -1743,7 +1738,6 @@ app.post('/api/popularity/stop', requireAdmin, (req, res) => {
 // and connects to it at once rather than when somebody next opens a page
 scheduleHaPush(VERSION);
 keepHaLinked();
-restartProwlarrScheduler();
 
 const port = process.env.PORT || 8523;
 app.listen(port, () => {
