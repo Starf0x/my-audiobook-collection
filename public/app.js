@@ -1061,7 +1061,6 @@ $('#checkPerms').onclick = async () => {
 // Home Assistant has a page of its own: an address, a token and media players are
 // more than a dialog section can hold.
 $('#toHa').onclick = () => { location.href = '/ha'; };
-$('#toProwlarr').onclick = () => { location.href = '/prowlarr'; };
 
 // --- accounts -------------------------------------------------------------
 // Who may listen, who has asked to, and what each of them has done with it.
@@ -1406,7 +1405,6 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && settingsMenu.open) shutMenu();
 });
 $('#openHa').onclick = () => { shutMenu(); location.href = '/ha'; };
-$('#openProwlarr').onclick = () => { shutMenu(); location.href = '/prowlarr'; };
 $('#openAccounts').onclick = () => { shutMenu(); location.href = '/accounts'; };
 
 $('#openSettings').onclick = async () => {
