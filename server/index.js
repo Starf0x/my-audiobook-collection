@@ -32,7 +32,7 @@ import { haState, bookPlaylist, tokenOk, playerSigOk, inboundToken, baseUrl as b
   haEntities, listenedSeconds, haSpeed, haSetSpeed, tempo, haPushSoon, haPush, haPlay, haControl, haLink, haConnect, keepHaLinked, haSpeaker, haSettings, lastPush, rememberRequest, scheduleHaPush, trustProxy, nowOnState } from './ha.js';
 import { validateAll, recheck, listBroken, forget, checkProgress } from './validate.js';
 import { startTagAll, stopTagAll, tagStatus, settleTagAll } from './tagall.js';
-import { moveBook, deleteToTrash, listTrash, restoreFromTrash, purge, emptyTrash, purgeExpired, KEEP_DAYS } from './trash.js';
+import { moveBook, deleteToTrash, listTrash, restoreFromTrash, purge, emptyTrash, purgeExpired, KEEP_DAYS, trashImport } from './trash.js';
 import { toolsWhy, toolAt, convertible, convertBook, convertProgress,
   listConverted, deleteConverted, deleteAllConverted } from './convert.js';
 import { checkSeriesOnline, onlineProgress, lastOnlineAt } from './wikidata.js';
@@ -580,6 +580,9 @@ app.get('/api/import/likeness', requireAdmin, wrap(async (req, res) =>
 // Not importing it: the folder stays, renamed so it says so, and is not offered again
 app.post('/api/import/skip', requireAdmin, wrap(async (req, res) =>
   res.json(await alone('Setting that copy aside', () => skipImport(req.body.source)))));
+// Not wanted at all: into the trash, kept 30 days like a deleted book
+app.post('/api/import/delete', requireAdmin, wrap(async (req, res) =>
+  res.json(await alone('Moving that copy to the trash', () => trashImport(req.body.source, Date.now())))));
 app.post('/api/import', requireAdmin, wrap(async (req, res) =>
   res.json(await alone('The import', () => importBook(req.body)))));
 

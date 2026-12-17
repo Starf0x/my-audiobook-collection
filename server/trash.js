@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { db, getLibraries, inTransaction } from './db.js';
+import { db, getLibraries, inTransaction, getSetting } from './db.js';
 import { audioFiles, addOne } from './scan.js';
 import { beginFileWork, fileProgress, moveFolder, destinationFor, genreFolders, clean,
-  explainFileError } from './import.js';
+  explainFileError, fromImportFolder, pruneEmptyParents, forgetCandidate } from './import.js';
 
 export const KEEP_DAYS = 30;
 
@@ -142,6 +142,32 @@ export async function deleteToTrash(id, stamp) {
   }
 }
 
+// An import the admin does not want: into a trash inside the import folder, so it
+// is a rename on the same disk, kept the same 30 days and put back where it was.
+export async function trashImport(source, stamp) {
+  fromImportFolder(source);
+  const root = path.resolve(getSetting('importPath'));
+  if (path.resolve(source) === root) throw new Error('That is the import folder itself, which this app will not delete.');
+  const dest = path.join(root, '.trash', `${stamp}-${path.basename(source)}`);
+  beginFileWork();
+  try {
+    const files = audioFiles(source).length;
+    await moveFolder(source, dest);
+    db.prepare(`INSERT INTO trash (was_path, trash_path, genre, author, series, title, files, deleted_at, came_from)
+                VALUES (?, ?, '', '', '', ?, ?, ?, 'import')`)
+      .run(source, dest, path.basename(source), files, new Date(stamp).toISOString());
+    pruneEmptyParents(source);
+    forgetCandidate(source);
+    return { dest };
+  } catch (err) {
+    const e = explainFileError(err, 'Moving the import to the trash');
+    fileProgress.error = e.message;
+    throw e;
+  } finally {
+    fileProgress.running = false;
+  }
+}
+
 export function listTrash(now) {
   return db.prepare('SELECT * FROM trash ORDER BY deleted_at DESC').all().map((t) => ({
     ...t,
@@ -159,6 +185,11 @@ export async function restoreFromTrash(id) {
   beginFileWork();
   try {
     await moveFolder(t.trash_path, t.was_path);
+    // an import goes back into the import folder, to be offered again, not filed
+    if (t.came_from === 'import') {
+      db.prepare('DELETE FROM trash WHERE id = ?').run(t.id);
+      return { restored: t.was_path };
+    }
     // back in the library at once, rather than after a full rescan
     await addOne({ genre: t.genre, author: t.author, series: t.series, dir: t.was_path });
     db.prepare('DELETE FROM trash WHERE id = ?').run(t.id);
