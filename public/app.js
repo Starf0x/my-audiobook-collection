@@ -154,14 +154,15 @@ async function loadGenres() {
   $('#genres ul').innerHTML = list.map((g) => {
     const has = (g.series || []).length;
     return `<li data-name="${esc(g.name)}">
-      <span class="who">${has ? '<span class="twist">▸</span>' : ''}${esc(g.name)}</span>
-      <span class="count">${g.books}</span></li>`
+      <span class="who">${has ? '<span class="twist">▸</span>' : ''}${esc(g.label || g.name)}</span>
+      <button class="genre-rename ghost" data-name="${esc(g.name)}" title="Rename display label">✎</button><span class="count">${g.books}</span></li>`
       + seriesRows(g);
   }).join('')
     || '<li class="empty">No genres — add a library folder in Settings and scan.</li>';
 
   $('#genres ul').querySelectorAll('li[data-name]').forEach((li) => {
     li.onclick = (e) => {
+      if (e.target.classList.contains('genre-rename')) return promptGenreRename(li.dataset.name);
       // only the arrow folds and unfolds; the name selects the genre and leaves
       // the series list as it was
       if (e.target.classList.contains('twist')) return showSeriesOf(li.dataset.name, !openGenres.has(li.dataset.name));

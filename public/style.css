@@ -542,6 +542,8 @@ body.writing #books .actions button[onclick^="writeTags"]:not(:disabled) { opaci
 #genres .genre-rename { font-size: 11px; padding: 1px 4px; margin-left: auto; opacity: 0; flex: none; }
 #genres li:hover .genre-rename { opacity: 0.6; }
 #genres li:hover .genre-rename:hover { opacity: 1; }
+/* no hover on a phone or tablet, so the ✎ would never show there */
+@media (hover: none) { #genres .genre-rename { opacity: 0.6; } }
 #genres li.series-in-genre {
   padding: 6px 12px 6px 30px;
   font-size: 13px;

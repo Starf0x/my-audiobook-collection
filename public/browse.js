@@ -592,6 +592,16 @@ function genreGroup(ul, name) {
   return main ? [main, ...series] : series;
 }
 
+// The ✎ on a genre row, on both the listening page and the admin page. Only the
+// label shown changes; the folder and the books in it stay as they are.
+async function promptGenreRename(folder) {
+  const current = $('#genres ul').querySelector(`li[data-name="${CSS.escape(folder)}"] .who`)?.textContent?.trim() || folder;
+  const label = prompt(`Display name for "${folder}" (leave empty to reset to folder name):`, current);
+  if (label === null) return;
+  await post(`/api/genres/${encodeURIComponent(folder)}/rename`, { label: label.trim() });
+  loadGenres();
+}
+
 function applyGenreDrag(ul) {
   let dragging = null;
 
