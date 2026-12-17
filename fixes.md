@@ -39,6 +39,15 @@ project shares.
 
 ## In the app
 
+### Loading bar showed over the sign-in card (2.15.106)
+
+The splash (`#splash`, icon plus progress bar) is in the page from the first
+paint and is only removed by `window.begin`, which runs after sign-in. Signed out,
+it sat at 0% on top of the name and password fields. Now hidden by CSS while the
+gate is open, and shown again once the gate closes and `begin` loads.
+Lesson: anything that waits for `begin` to remove it is also on screen for
+everybody who never gets that far.
+
 ### Discord missed most "stopped" messages (2.14.402)
 
 The stop was only said when the page sent one: on pause, at the end, or on
