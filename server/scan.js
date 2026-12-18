@@ -184,8 +184,9 @@ async function firstFileTells(file) {
 
 // A volume number on the end of a name: "The Dark Tower V" is the fifth book of
 // The Dark Tower, whether that name came from a folder or from a tag. Splitting
-// it off is what keeps one series from becoming five.
-const VOLUME = /^(.*?)[\s,._-]*(?:(?:book|vol|volume|part|deel|boek)[\s.]*)?(\d{1,3}|[ivxlcdm]{1,7})$/i;
+// it off is what keeps one series from becoming five. A Roman numeral has to be a
+// word of its own: without the \b, "Asterix" read as series "Aster", book 9.
+const VOLUME = /^(.*?)[\s,._-]*(?:(?:book|vol|volume|part|deel|boek)[\s.]*)?(\d{1,3}|\b[ivxlcdm]{1,7})$/i;
 const ROMAN = {
   i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10,
   xi: 11, xii: 12, xiii: 13, xiv: 14, xv: 15, xvi: 16, xvii: 17, xviii: 18, xix: 19, xx: 20,

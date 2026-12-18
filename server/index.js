@@ -19,7 +19,7 @@ import { requestAccount, signIn, signOut, listenerOf, decide, remove, withStats,
   find as findListener } from './listeners.js';
 import { levelOf, mayDownload, LEVELS } from './levels.js';
 import { askedForAnAccount, signedIn, startedListening, stoppedListening, tookTheBook,
-  reachedALevel, askedForABook, saveWebhook, webhookSet, lastSaid } from './notify.js';
+  askedForABook, saveWebhook, webhookSet, lastSaid } from './notify.js';
 import { askFor, of_, newsFor, markTold, all as allRequests, howManyOpen,
   decline as declineRequest, fill as fillRequest, forget as forgetRequest, tallyFor,
   fillFrom } from './requests.js';
@@ -1146,10 +1146,15 @@ app.post('/api/listened', (req, res) => {
   // `played` is the player saying the last track ran out. A tick pressed by hand
   // is a statement — a useful one — and this counts what the app watched happen,
   // so only the first of those two adds to somebody's finished books.
-  const earned = req.body.played === true && finishedABook(user, bookId);
+  // The player saves its place at the end of the last track before it says the
+  // book ran out, and that place already recorded the completion — so "earned"
+  // is also a completion of this book written moments ago, or the page never
+  // heard of the level it had just reached. Discord is told where the
+  // completion is written (`finishedABook`), once.
+  const earned = req.body.played === true && (finishedABook(user, bookId)
+    || !!db.prepare(`SELECT 1 FROM completions WHERE user = ? AND book_id = ?
+                     AND at >= ?`).get(asName(user), bookId, new Date(Date.now() - 2 * 60 * 1000).toISOString()));
   const level = earned ? levelOf(finishedCount(user)) : null;
-  // reaching one is worth saying; finishing the eleventh book is not
-  if (level && level.at && level.finished === level.at) reachedALevel(user, level);
   haPushSoon();
   res.json({ ok: true, ...(earned ? { level } : {}) });
 });

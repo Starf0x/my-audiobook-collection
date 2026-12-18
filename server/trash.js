@@ -227,8 +227,18 @@ export function emptyTrash() {
 }
 
 // Anything past its keep-days is dropped; called at startup and after a scan.
+// One folder that will not go (in use, or a permission) is said and left for
+// tomorrow: a throw here ran at startup, outside any route, and an uncaught
+// exception ends the process — so the container restarted into the same throw.
 export function purgeExpired(now) {
   let purged = 0;
-  for (const t of listTrash(now)) if (t.daysLeft === 0) purged += purge(t.id).purged;
+  for (const t of listTrash(now)) {
+    if (t.daysLeft !== 0) continue;
+    try {
+      purged += purge(t.id).purged;
+    } catch (e) {
+      console.error(`[trash] could not remove ${t.trash_path}: ${e.code || e.message}`);
+    }
+  }
   return { purged };
 }

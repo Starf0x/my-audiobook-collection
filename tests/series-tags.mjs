@@ -129,5 +129,22 @@ check('and a book named that way before is put right by the next scan',
 check('while the book with real chapter titles keeps them through it',
   names('Around the World'), ['Phileas Fogg', 'The Wager']);
 
+// --- a Roman numeral is a word of its own (2.15.161) ----------------------------
+// "Asterix" ends in x and "The Matrix" in ix: read as numerals glued to the name,
+// they became series "Aster" book 9 and "The Matr" book 9.
+const { seriesFromTags, seriesFromSiblings } = await import('../server/scan.js');
+const fromTag = (movement) => { const s = seriesFromTags({ common: { movement } }); return [s.name, s.no]; };
+check('a series name ending in x is not a volume ten', fromTag('Asterix'), ['Asterix', 0]);
+check('nor one ending in ix a volume nine', fromTag('The Matrix'), ['The Matrix', 0]);
+check('while a numeral that is a word still is', fromTag('The Dark Tower V'), ['The Dark Tower', 5]);
+check('and two folder names that differ by letters are not a series',
+  seriesFromSiblings(['Asterix', 'Asteriv']).size, 0);
+const { seriesOf } = await import('../server/google.js');
+check('nor does Google\'s subtitle "Someone" become series "Some", book one',
+  seriesOf({ title: 'X', subtitle: 'Someone' }).series, '');
+check('while "Mistborn Book One" is still Mistborn, book one',
+  [seriesOf({ title: 'X', subtitle: 'Mistborn Book One' }).series, seriesOf({ title: 'X', subtitle: 'Mistborn Book One' }).seriesNo],
+  ['Mistborn', 1]);
+
 console.log(failed ? `${failed} check(s) FAILED` : 'all checks passed');
 process.exit(failed ? 1 : 0);

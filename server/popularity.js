@@ -16,7 +16,7 @@ async function fetchFromGoogle(title, author) {
   const q = encodeURIComponent(`intitle:${title} inauthor:${author}`);
   const url = `https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=5&printType=books`;
   const r = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(8000) });
-  if (!r.ok) return null;
+  if (!r.ok) throw new Error(`answered ${r.status}`);
   const d = await r.json();
   if (!d.items || !d.items.length) return null;
   const best = d.items
@@ -30,7 +30,7 @@ async function fetchFromOpenLibrary(title, author) {
   const q = encodeURIComponent(`${title} ${author}`);
   const url = `https://openlibrary.org/search.json?q=${q}&limit=5&fields=ratings_average,ratings_count`;
   const r = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(10000) });
-  if (!r.ok) return null;
+  if (!r.ok) throw new Error(`answered ${r.status}`);
   const d = await r.json();
   if (!d.docs || !d.docs.length) return null;
   const best = d.docs
@@ -44,13 +44,20 @@ export async function fetchBookPopularity(bookId) {
   const book = db.prepare('SELECT id, title, author FROM books WHERE id = ?').get(bookId);
   if (!book) return null;
 
+  // A source that did not answer (a rate limit, a timeout) says nothing about the
+  // book, and is not "no rating": writing null then wiped every rating already
+  // kept whenever a whole-collection run met a bad minute. Only an answer counts.
   let result = null;
-  try { result = await fetchFromGoogle(book.title, book.author); } catch { /* try fallback */ }
-
+  let answered = false;
+  try { result = await fetchFromGoogle(book.title, book.author); answered = true; } catch { /* try fallback */ }
   if (!result) {
-    try { result = await fetchFromOpenLibrary(book.title, book.author); } catch { /* skip */ }
+    try {
+      const other = await fetchFromOpenLibrary(book.title, book.author);
+      answered = true;
+      result = other;
+    } catch { /* skip */ }
   }
-
+  if (!answered) return undefined;
   const stars = result ? toStars(result.avg, result.count) : null;
   const now = new Date().toISOString().slice(0, 10);
   db.prepare('UPDATE books SET popularity_stars = ?, popularity_fetched_at = ? WHERE id = ?')
@@ -60,6 +67,9 @@ export async function fetchBookPopularity(bookId) {
 
 // In-memory state for the background update run
 let running = false;
+// Which run is the current one: Stop then Update again started a second loop
+// while the first was still asleep between books, and both went on.
+let generation = 0;
 let runDone = 0;
 let runTotal = 0;
 let runStarted = '';
@@ -72,17 +82,18 @@ export function popularityStatus() {
 export async function updateAllPopularity() {
   if (running) return;
   running = true;
+  const mine = ++generation;
   runDone = 0;
   runStarted = new Date().toISOString();
   const books = db.prepare('SELECT id FROM books ORDER BY id').all();
   runTotal = books.length;
   for (const { id } of books) {
-    if (!running) break;
+    if (!running || mine !== generation) break;
     try { await fetchBookPopularity(id); } catch { /* skip */ }
     runDone++;
     await sleep(1000);
   }
-  running = false;
+  if (mine === generation) running = false;
 }
 
 export function stopPopularityUpdate() {

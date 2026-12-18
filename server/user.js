@@ -47,6 +47,12 @@ if (uid === null && gid === null && typeof process.getuid === 'function' && proc
   }
 }
 
+// One of the two without the other was passed over without a word, and the app
+// went on as root — the case PUID exists to prevent. It is said now.
+if ((uid === null) !== (gid === null)) {
+  console.warn(`Only one of PUID and PGID is set (PUID=${process.env.PUID || ''}, PGID=${process.env.PGID || ''}), `
+    + 'so neither is used. Set both to the user and group that own the share — 99 and 100 on Unraid.');
+}
 if (uid !== null && gid !== null && typeof process.setuid !== 'function') {
   // Windows, for instance: say so, or a PUID that does nothing looks like a PUID
   // that worked.
