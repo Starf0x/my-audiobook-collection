@@ -100,7 +100,9 @@ FOLLOW_EVERY.ms = 20;
   players['media_player.3reality'].state = 'playing';
   await wait(120);
   players['media_player.3reality'].state = 'idle';
-  await wait(120);
+  // Waited for, not timed: on a slow CI runner the next track arrived after a
+  // fixed 120 ms, failed this check, and then landed in the Stop check below.
+  for (let t = 0; t < 150 && plays().length < 2; t++) await wait(20);
   check('and the next one when that track has played out', plays().map(([p]) => p),
     ['/api/stream/11', '/api/stream/12']);
   stopFollowing();
