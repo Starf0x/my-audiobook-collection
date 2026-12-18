@@ -5,6 +5,7 @@ import { lookup, applyMetadata, writeProgress, lookupProgress, probeSeries } fro
 import { requireAdmin } from '../admin.js';
 import { tagAllWorking } from '../tagall.js';
 import { moveToGenre } from '../trash.js';
+import { alone } from '../onejob.js';
 
 export function mountLookup(app, { wrap, ensureGenre }) {
   // --- metadata lookup ---------------------------------------------------
@@ -56,7 +57,9 @@ export function mountLookup(app, { wrap, ensureGenre }) {
     if (req.body.genre && req.body.genre !== book.genre) {
       ensureGenre(req.body.genre);
       moved = req.body.genre;
-      await moveToGenre(book.id, req.body.genre);
+      // a move of the book's folder, so under the same one-at-a-time lock as Move…,
+      // an import or a delete: without it two of those could shift one folder at once
+      await alone('The move', () => moveToGenre(book.id, req.body.genre));
       book = db.prepare('SELECT * FROM books WHERE id = ?').get(book.id);
     }
     res.json({ ...await applyMetadata(book, req.body.pick, !!req.body.writeTags), moved });

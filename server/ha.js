@@ -16,7 +16,8 @@
 // `media_player.media_seek` once playback has started.
 import crypto from 'node:crypto';
 import { db, getSetting, setSetting } from './db.js';
-import { countsAsRead, readCount } from './finished.js';
+import { countsAsRead, readCount, keptOne } from './finished.js';
+import { finishedABook } from './listeners.js';
 
 // Where this app is reachable from, which is not always where the request came
 // from: HA may talk to a hostname the browser never uses, and a media player has
@@ -779,6 +780,15 @@ function keepPlaces() {
         ON CONFLICT(user, book_id) DO UPDATE SET track_idx = excluded.track_idx,
           position = excluded.position, updated = excluded.updated, via = excluded.via`)
         .run(was.listener, was.bookId, idx, position);
+      // A place at the end of the last track is a book played out, wherever it
+      // played: `/api/progress` ticks it and counts the completion, and so does a
+      // Music Assistant sync. A speaker this app drove did neither, so a book
+      // heard to the end on the kitchen speaker never reached anybody's level.
+      const kept = keptOne.get(was.listener, was.bookId);
+      if (kept && !kept.done && countsAsRead(kept)) {
+        db.prepare('UPDATE progress SET done = 1 WHERE user = ? AND book_id = ?').run(was.listener, was.bookId);
+        finishedABook(was.listener, was.bookId);
+      }
       haPushSoon();
     }
     } finally { keepingBusy = false; }

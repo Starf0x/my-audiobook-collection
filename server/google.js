@@ -500,7 +500,9 @@ const numberOf = (raw) => {
   if (/^\d{1,3}$/.test(s)) return Number(s);
   return WORDS[s] || ROMAN[s] || 0;
 };
-const NO = '\\d{1,3}|[ivx]{1,4}|one|two|three|four|five|six|seven|eight|nine|ten';
+// A numeral in words or Roman letters is a word of its own, or "Asterix" read as
+// series "Asteri" volume 10 and "Someone" as series "Some" volume 1.
+const NO = '\\d{1,3}|\\b(?:[ivx]{1,4}|one|two|three|four|five|six|seven|eight|nine|ten)';
 const LABEL = 'book|bk\\.?|vol\\.?|volume|part|no\\.?|nr\\.?|deel';
 // Only these shapes count as a series. Anything else in brackets — "(Unabridged)",
 // "(Penguin Classics)" — is not one, and guessing there would be worse than silence.

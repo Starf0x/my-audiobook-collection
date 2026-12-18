@@ -595,10 +595,19 @@ function genreGroup(ul, name) {
 // The ✎ on a genre row, on both the listening page and the admin page. Only the
 // label shown changes; the folder and the books in it stay as they are.
 async function promptGenreRename(folder) {
-  const current = $('#genres ul').querySelector(`li[data-name="${CSS.escape(folder)}"] .who`)?.textContent?.trim() || folder;
+  // the name without the ▸ that folds a genre with series: reading the whole
+  // `.who` put the arrow into the box, and OK on it saved "▸Fantasy" as the label
+  const who = $('#genres ul').querySelector(`li[data-name="${CSS.escape(folder)}"] .who`);
+  const current = (who ? [...who.childNodes].filter((n) => !n.classList?.contains('twist'))
+    .map((n) => n.textContent).join('').trim() : '') || folder;
   const label = prompt(`Display name for "${folder}" (leave empty to reset to folder name):`, current);
   if (label === null) return;
-  await post(`/api/genres/${encodeURIComponent(folder)}/rename`, { label: label.trim() });
+  try {
+    await post(`/api/genres/${encodeURIComponent(folder)}/rename`, { label: label.trim() });
+  } catch (e) {
+    toast(e.message);
+    return;
+  }
   loadGenres();
 }
 

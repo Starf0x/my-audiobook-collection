@@ -39,6 +39,50 @@ project shares.
 
 ## In the app
 
+### A three-pass bug hunt across the app (2.15.161)
+
+Faults found by reading every server module and the pages, three times
+over. Each one below says what it cost.
+
+* **Roman numerals glued to a name.** The volume pattern in `scan.js` (and its
+  cousin in `google.js`) took any trailing i/v/x as a numeral, so a series
+  tagged "Asterix" read as series "Aster", book 9, and Google's "Someone" as
+  series "Some", book 1. A numeral in letters or words now has to be a word of
+  its own (`\b`). Checked in `tests/series-tags.mjs`, red on the old code.
+* **Levels reached in the browser were never told.** The player saves its place
+  at the end of the last track before it says the book ran out; that save
+  recorded the completion, so `/api/listened` found it already there, reported
+  no level, and Discord never heard. A level is now announced where the
+  completion is written (`finishedABook`), whichever route got there, and
+  `/api/listened` counts a completion of this book from the last two minutes.
+* **A book played out on a Home Assistant speaker was never ticked nor counted.**
+  `keepPlaces` wrote the place but skipped what `/api/progress` and the Music
+  Assistant face both do at the end of the last track. It does that now.
+* **Changing a book's genre from the lookup moved its folder without the lock.**
+  `/api/apply/:id` with a new genre called `moveToGenre` outside `alone()`, so
+  it could run beside an import, a move or a delete. It takes the lock now.
+* **One unremovable trash folder could crash-loop the container.** `purgeExpired`
+  runs at startup outside any route; one `rmSync` that threw (EBUSY, EACCES) was
+  an uncaught exception, so the app restarted into the same throw. Each item is
+  tried on its own now and a failure is logged.
+* **A conversion that failed half way orphaned the originals.** Files converted
+  before the failure had their originals moved to `.converted`, but no row was
+  written and the book was not re-read: its tracks pointed at moved files and
+  the kept originals were on no list. Both happen now for what was done.
+* **Updating popularity in a bad minute wiped every rating.** A rate limit or a
+  timeout from both sources wrote `null` over the stars already kept. Only an
+  answer is written now. And Stop then Update again ran two loops at once; a
+  generation counter ends the old one.
+* **Renaming a genre with series put the ▸ into the name.** The prompt was
+  prefilled from the row's whole text, arrow included, so OK saved "▸Fantasy".
+  Errors from the rename were also unhandled; they are toasts now.
+* **Only one of PUID and PGID ran as root without a word.** Both are needed and
+  neither was used, silently. It is said in the log now.
+
+Not changed, but noted: `/api/browse` resolves the path outside its try (only a
+race can reach it), and an upstream Home Assistant 401 is passed on as this
+app's own status. Neither has shown up as a fault.
+
 ### Delete button in the import list (2.15.150)
 
 Each import candidate has a Delete button. After a confirm it moves that

@@ -327,10 +327,18 @@ async function convert_(id) {
 
   const mark = randomUUID();
   const keep = path.join(keepRootFor(book.path), `${Date.now()}-${path.basename(book.path)}`);
+  // Counted outside the try: when a later file fails, the ones already converted
+  // have had their originals moved to `keep`, and the book and the Converted
+  // list have to hear about those (see the catch).
+  let moved = 0;
+  let bytes = 0;
+  const record = (files) => db.prepare(`INSERT INTO converted (path, was_path, genre, author, series, title, files, bytes, converted_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(keep, book.path, book.genre, book.author, book.series, book.title,
+      files, bytes, new Date().toISOString());
   try {
     await coverFrom(sources[0]);
     let no = 1;
-    let bytes = 0;
     for (const src of sources) {
       const made = await convertOne(src, no, onSeconds, mark);
       no += made.length;
@@ -339,11 +347,9 @@ async function convert_(id) {
       bytes += fs.statSync(src).size;
       fs.mkdirSync(keep, { recursive: true });
       fs.renameSync(src, path.join(keep, path.basename(src)));
+      moved++;
     }
-    db.prepare(`INSERT INTO converted (path, was_path, genre, author, series, title, files, bytes, converted_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(keep, book.path, book.genre, book.author, book.series, book.title,
-        sources.length, bytes, new Date().toISOString());
+    record(sources.length);
     // the book is its new files now: read the folder again
     await addOne({ genre: book.genre, author: book.author, series: book.series, dir: book.path, force: true });
     return { files: sources.length, kept: keep };
@@ -364,6 +370,16 @@ async function convert_(id) {
     try {
       if (fs.existsSync(keep) && !fs.readdirSync(keep).length) fs.rmdirSync(keep);
     } catch { /* something is in it, so it is not ours to remove */ }
+    // Some files were converted before this one failed: their originals are in
+    // `keep` and their MP3s beside the rest. Left like that, the book's tracks
+    // still named the moved originals (so they would not play until a rescan) and
+    // `keep` was on no list, so nothing in the app could ever remove it.
+    if (moved) {
+      try {
+        record(moved);
+        await addOne({ genre: book.genre, author: book.author, series: book.series, dir: book.path, force: true });
+      } catch { /* the conversion's own error is the one worth saying */ }
+    }
     throw e;
   }
 }

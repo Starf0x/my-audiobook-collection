@@ -30,6 +30,7 @@ import { db } from './db.js';
 import { readCount } from './finished.js';
 import { mustWait, wrong, right } from './guessing.js';
 import { levelOf, mayDownload } from './levels.js';
+import { reachedALevel } from './notify.js';
 
 export const WEEK = 7 * 24 * 60 * 60 * 1000;
 const A_NAME = 40;
@@ -337,6 +338,16 @@ export function finishedABook(user, bookId) {
     .get(who, Number(bookId));
   const changed = db.prepare('INSERT OR IGNORE INTO completions (user, book_id, title, at, started) VALUES (?, ?, ?, ?, ?)')
     .run(who, Number(bookId), book?.title || '', new Date().toISOString(), began?.started || '');
+  // Reaching a level is said here, where the completion is written, and not by
+  // one route: a book played out in the browser saves its place at the end of
+  // the last track first, `/api/progress` recorded the completion from that, and
+  // the player's own "it ran out" then found it already there — so the level
+  // that book reached was never told to Discord. A speaker (Home Assistant or
+  // Music Assistant) never went through that route at all.
+  if (changed.changes > 0) {
+    const level = levelOf(finishedCount(who));
+    if (level.at && level.finished === level.at) reachedALevel(who, level);
+  }
   return changed.changes > 0;
 }
 
