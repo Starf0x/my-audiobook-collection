@@ -39,6 +39,14 @@ project shares.
 
 ## In the app
 
+### :latest went back to 2.15.117 (2.15.172)
+
+`docker/metadata-action` adds `:latest` to every tag push by default
+(`flavor: latest=auto`), so the "only the highest tag gets :latest" guard in
+`docker.yml` never held. When v2.15.117 was tagged again on 2026-12-18 it took
+`:latest`, and servers that pulled it ran the pre-Prowlarr-removal app.
+Fixed with `flavor: latest=false`.
+
 ### Removed Prowlarr Search buttons still showing (2.15.172)
 
 The `?v=` on the scripts in `listen.html` was bumped by hand and stuck at
