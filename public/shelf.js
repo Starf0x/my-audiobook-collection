@@ -359,32 +359,5 @@ window.begin = async () => {
     $('#q').value = urlQ;
     $('#q').dispatchEvent(new Event('input'));
   }
-  // admin-only: load requested books into the sidebar
-  if (state.admin) loadMaintenance().catch(() => {});
 };
-
-async function loadMaintenance() {
-  const reqData = await fetch('/api/requests').then(r => r.ok ? r.json() : null).catch(() => null);
-  const requests = reqData?.requests || [];
-  if (!requests.length) return;
-
-  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
-    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let html = `<li style="padding:.2rem .5rem;font-size:.75rem;color:var(--dim,#888)">Requested books</li>`;
-  html += requests.map(r => {
-    const badge = r.state === 'filled'
-      ? '<span style="color:var(--ok,green);font-size:.75rem;margin-left:.2rem" title="Filled">✓</span>'
-      : r.state === 'declined'
-      ? '<span style="color:var(--dim,#888);font-size:.75rem;margin-left:.2rem" title="Declined">✗</span>'
-      : '';
-    return `<li style="display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--panel2);border-radius:8px;margin-bottom:5px;padding:5px 10px;cursor:default;font-size:.85rem" data-req="${r.id}">
-      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${esc(r.title)}${badge}</span>
-      <span style="color:var(--dim,#888);font-size:.8rem;white-space:nowrap;flex:none">${esc(r.author || '')}</span>
-    </li>`;
-  }).join('');
-
-  $('#maintTitle').hidden = false;
-  $('#maintRows').hidden = false;
-  $('#maintRows').innerHTML = html;
-}
 

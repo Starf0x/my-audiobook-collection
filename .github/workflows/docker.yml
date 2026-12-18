@@ -69,6 +69,11 @@ jobs:
         id: meta
         with:
           images: ${{ secrets.DOCKERHUB_USERNAME }}/my-audiobook-collection
+          # latest=false: metadata-action adds :latest to every tag push on its
+          # own ("auto"), which overrode the isNewest guard below. On 2026-12-18
+          # the v2.15.117 tag was pushed again after v2.15.161 and took :latest.
+          flavor: |
+            latest=false
           tags: |
             type=ref,event=tag
             type=raw,value=latest,enable=${{ steps.newest.outputs.isNewest == 'true' }}

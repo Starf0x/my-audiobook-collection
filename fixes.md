@@ -39,6 +39,24 @@ project shares.
 
 ## In the app
 
+### :latest went back to 2.15.117 (2.15.172)
+
+`docker/metadata-action` adds `:latest` to every tag push by default
+(`flavor: latest=auto`), so the "only the highest tag gets :latest" guard in
+`docker.yml` never held. When v2.15.117 was tagged again on 2026-12-18 it took
+`:latest`, and servers that pulled it ran the pre-Prowlarr-removal app.
+Fixed with `flavor: latest=false`.
+
+### Removed Prowlarr Search buttons still showing (2.15.172)
+
+The `?v=` on the scripts in `listen.html` was bumped by hand and stuck at
+2.15.117, so every later release served `shelf.js` under the same URL and a
+browser that had cached it kept the old sidebar with Prowlarr Search buttons.
+The server now stamps `?v=` with the running version as it serves each page.
+The listening page's own admin-only "Maintenance" list of requested books
+(added with the Prowlarr search in 2.15.062) is removed too: the Maintenance
+menu with its counts lives on the admin page, and that one is unchanged.
+
 ### A three-pass bug hunt across the app (2.15.161)
 
 Faults found by reading every server module and the pages, three times
