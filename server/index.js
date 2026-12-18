@@ -129,7 +129,14 @@ const PUBLIC = path.join(path.dirname(url.fileURLToPath(import.meta.url)), '../p
 // and without a word on caching an update's scripts could be served stale by it
 // or the browser — the page then went on with last version's player.
 const fresh = (res) => res.set('Cache-Control', 'no-cache');
-const page = (name) => (req, res) => res.sendFile(path.join(PUBLIC, name), { headers: { 'Cache-Control': 'no-cache' } });
+// Each page's ?v= on its scripts and styles is stamped with the running version
+// as it is served (2.15.172): the number in the HTML was bumped by hand, fell
+// behind at 2.15.117, and every release after it kept the same script URLs, so a
+// browser that held shelf.js went on showing the removed Prowlarr Search buttons.
+const page = (name) => (req, res) => {
+  const html = fs.readFileSync(path.join(PUBLIC, name), 'utf8').replace(/\?v=[\d.]+"/g, `?v=${VERSION}"`);
+  res.set('Cache-Control', 'no-cache').type('html').send(html);
+};
 app.get('/', page('listen.html'));
 app.get('/admin', page('index.html'));
 app.get('/ha', page('ha.html'));
