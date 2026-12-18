@@ -178,6 +178,11 @@ try { db.exec("ALTER TABLE progress ADD COLUMN started TEXT NOT NULL DEFAULT ''"
 // survive un-ticking a book and a completion is meant to.
 try { db.exec("ALTER TABLE completions ADD COLUMN started TEXT NOT NULL DEFAULT ''"); } catch { /* already there */ }
 try { db.exec('ALTER TABLE books ADD COLUMN popularity_stars REAL'); } catch { /* already there */ }
+// Places Music Assistant kept were written as ISO strings, every other place as
+// `datetime('now')`, and lists sort on the text (2.15.183). Brought into the one
+// shape, once; nothing writes the other any more.
+db.exec(`UPDATE progress SET updated = strftime('%Y-%m-%d %H:%M:%S', updated)
+         WHERE updated LIKE '____-__-__T%'`);
 try { db.exec("ALTER TABLE books ADD COLUMN popularity_fetched_at TEXT NOT NULL DEFAULT ''"); } catch { /* already there */ }
 
 // A listener became an account in 2.7.0. Every name that was already there is

@@ -55,7 +55,9 @@ const make = (...parts) => {
   fs.writeFileSync(path.join(dir, '01 - One.mp3'), mp3(40));
   return dir;
 };
-make('Fantasy', 'Olive Flat', 'A Plain Series', 'Volume One');
+// with a picture beside the audio, which the row names by its full path
+fs.writeFileSync(path.join(make('Fantasy', 'Olive Flat', 'A Plain Series', 'Volume One'), 'cover.jpg'),
+  Buffer.from('ffd8ffe000104a464946', 'hex'));
 make('Fantasy', 'Olive Flat', 'A Plain Series', 'Volume Two');
 make('Fantasy', 'Sam Single', 'A Standalone Book');
 make('Thriller', 'Sam Single', 'Another Book');
@@ -89,6 +91,9 @@ check('the library is read', db.prepare('SELECT COUNT(*) AS n FROM books').get()
   check('and the audio is really there', there(now.path), true);
   check('and really gone from where it was', fs.existsSync(was), false);
   check('the series it was filed under came with it', now.series, 'A Renamed Series');
+  // the cover named the old folder, so the shelf drew a placeholder after a move
+  const cover = db.prepare('SELECT cover FROM books WHERE title = ?').get('Volume One').cover;
+  check('the picture beside the audio is named where it went', cover, `file:${path.join(now.path, 'cover.jpg')}`);
 }
 
 // A book can leave its series entirely, which empties the folder behind it. The

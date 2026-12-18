@@ -590,8 +590,14 @@ app.post('/api/import/skip', requireAdmin, wrap(async (req, res) =>
 // Not wanted at all: into the trash, kept 30 days like a deleted book
 app.post('/api/import/delete', requireAdmin, wrap(async (req, res) =>
   res.json(await alone('Moving that copy to the trash', () => trashImport(req.body.source, Date.now())))));
-app.post('/api/import', requireAdmin, wrap(async (req, res) =>
-  res.json(await alone('The import', () => importBook(req.body)))));
+// A book somebody asked for usually arrives this way, not by a scan, so the open
+// requests are matched against it here too (2.15.183): until then the request
+// stayed open, and its asker untold, until the next full scan.
+app.post('/api/import', requireAdmin, wrap(async (req, res) => {
+  const filed = await alone('The import', () => importBook(req.body));
+  if (filed.id) fillFrom([filed.id], { heart: heartFor });
+  res.json(filed);
+}));
 
 // --- writing tags into the whole collection -----------------------------
 // Runs on the server, so closing the page does not stop it, and what is left of
@@ -734,11 +740,14 @@ app.get('/api/skipped/guess', requireAdmin, wrap(async (req, res) =>
 app.post('/api/skipped/file', requireAdmin, wrap(async (req, res) => {
   const filed = await alone('Filing the book', () => fileSkipped(req.body || {}));
   forgetSkipped(req.body.source);
+  if (filed.id) fillFrom([filed.id], { heart: heartFor });
   let written = 0;
   if (req.body.writeTags && filed.id) {
     const book = db.prepare('SELECT * FROM books WHERE id = ?').get(filed.id);
+    // the number the scan read as it filed the book goes back in with it
+    // (2.15.183): a 0 here, beside a series the book is in, wrote 0 over it
     const done = await applyMetadata(book, {
-      title: book.title, series: req.body.series || '', seriesNo: 0,
+      title: book.title, series: req.body.series || '', seriesNo: book.series_no || 0,
     }, true);
     written = done.written;
   }
@@ -1173,7 +1182,7 @@ app.post('/api/listened', (req, res) => {
 app.get('/api/favourites', (req, res) => {
   const user = whoReads(req);
   const rows = db.prepare(`SELECT b.id, b.title, b.author, b.genre, b.cover, b.duration, b.narrator,
-                                  b.year, b.description, b.tagged, b.unabridged, ${SERIES} AS series, b.series_no,
+                                  b.year, b.description, b.tagged, b.unabridged, b.popularity_stars, ${SERIES} AS series, b.series_no,
                                   p.position > 0 AS started, ${KEPT}
                            FROM favourites f JOIN books b ON b.id = f.book_id
                            LEFT JOIN progress p ON p.book_id = b.id AND p.user = ?
@@ -1315,6 +1324,13 @@ app.post('/api/playing', (req, res) => {
   if (on && was !== id) {
     const prev = pendingStart.get(user);
     if (prev) { clearTimeout(prev); pendingStart.delete(user); }
+    // Another book straight after one whose start was told (2.15.183): the
+    // player changes book without a pause event, so the first one's stop was
+    // never sent and Discord showed two books started and neither stopped.
+    else if (was) {
+      const before = db.prepare('SELECT title FROM books WHERE id = ?').get(was);
+      if (before) stoppedListening(user, before.title, 'switched');
+    }
     playing.set(user, id);
     heard.set(user, Date.now());
     keepListening();
@@ -1591,14 +1607,17 @@ app.get('/api/download/:id', wrap(async (req, res) => {
         : 'Ask the administrator if you would like it sooner.'}`,
     });
   }
-  // Written down for whoever it is, the administrator included: the row that
-  // decides is now theirs too, so what it allowed should be as visible.
-  tookABook(who, book.id, book.title);
-  tookTheBook(who, book.title, book.author);
   const files = db.prepare('SELECT path FROM tracks WHERE book_id = ? ORDER BY idx').all(book.id)
     .map((t) => t.path)
     .filter((f) => fs.existsSync(f));
   if (!files.length) return res.status(404).json({ error: 'None of this book’s files are on disk.' });
+  // Written down for whoever it is, the administrator included: the row that
+  // decides is now theirs too, so what it allowed should be as visible. Only
+  // once there is something to hand over (2.15.183): it was written, and told to
+  // Discord, before the files were looked for, so a book with none on disk was
+  // logged as taken while the reader got a 404.
+  tookABook(who, book.id, book.title);
+  tookTheBook(who, book.title, book.author);
   const names = uniqueNames(files);
   const entries = files.map((file, i) => ({
     name: names[i], path: file, size: fs.statSync(file).size,
@@ -1683,6 +1702,25 @@ mountLookup(app, { wrap, ensureGenre });
 
 
 
+// --- book popularity (Google Books / Open Library) -------------------------
+// Above the error handler, like every route (2.15.183): they sat below it, where
+// a throw went to Express's own handler and its stack-trace page.
+app.get('/api/popularity/status', requireAdmin, (req, res) => {
+  res.json(popularityStatus());
+});
+
+app.post('/api/popularity/update', requireAdmin, (req, res) => {
+  const status = popularityStatus();
+  if (status.running) return res.json({ ok: false, message: 'Already running' });
+  updateAllPopularity().catch((e) => console.error('[popularity]', e));
+  res.json({ ok: true });
+});
+
+app.post('/api/popularity/stop', requireAdmin, (req, res) => {
+  stopPopularityUpdate();
+  res.json({ ok: true });
+});
+
 // --- anything thrown that nothing caught --------------------------------
 // Last of all, and it has to be last: Express only treats a four-argument
 // middleware as an error handler, and only reaches it after every route.
@@ -1734,23 +1772,6 @@ for (const row of db.prepare(`SELECT p.user, p.book_id, p.track_idx, p.position,
     FROM progress p WHERE p.done = 0`).all()) {
   if (countsAsRead(row)) tickIt.run(row.user, row.book_id);
 }
-
-// --- book popularity (Google Books / Open Library) -------------------------
-app.get('/api/popularity/status', requireAdmin, (req, res) => {
-  res.json(popularityStatus());
-});
-
-app.post('/api/popularity/update', requireAdmin, (req, res) => {
-  const status = popularityStatus();
-  if (status.running) return res.json({ ok: false, message: 'Already running' });
-  updateAllPopularity().catch((e) => console.error('[popularity]', e));
-  res.json({ ok: true });
-});
-
-app.post('/api/popularity/stop', requireAdmin, (req, res) => {
-  stopPopularityUpdate();
-  res.json({ ok: true });
-});
 
 // a container that was already set up keeps pushing to Home Assistant on its own,
 // and connects to it at once rather than when somebody next opens a page

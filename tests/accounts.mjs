@@ -454,6 +454,11 @@ check('starting a book is announced, with the book and the person',
 const before = sent.length;
 await post('/api/playing', { bookId: 3, playing: true }, bert.cookies);
 check('and saying it twice is not two starts', sent.length, before);
+// another book straight after, with no pause between: the first one stopped
+await post('/api/playing', { bookId: 4, playing: true }, bert.cookies);
+check('changing book says the first one stopped', /Bert.*stopped.*A Book/s.test(sent[sent.length - 1].content), true);
+await post('/api/playing', { bookId: 3, playing: true }, bert.cookies);
+await new Promise((r) => setTimeout(r, 400));
 await post('/api/playing', { bookId: 3, playing: false, how: 'finished' }, bert.cookies);
 check('stopping is announced too', /Bert.*finished.*A Book/s.test(sent[sent.length - 1].content), true);
 await post('/api/playing', { bookId: 3, playing: true }, bert.cookies);
@@ -571,6 +576,10 @@ check('guessing starts costing after a handful of tries', refused > 0, true);
   check('and the page is told the same, so it stops offering the button',
     (await get('/api/account/me', admin.cookies)).body.mayDownload, false);
   await post('/api/accounts/morgan/download', { may: true }, admin.cookies);
+  // book 4 has no files: nothing is handed over, so nothing is written down
+  const took = () => db.prepare('SELECT COUNT(*) AS n FROM downloads WHERE book_id = 4').get().n;
+  check('a book with no files on disk is not logged as downloaded',
+    [(await get('/api/download/4', admin.cookies)).status, took()], [404, 0]);
   check('turning it back on is enough', [
     (await get('/api/download/3', admin.cookies)).status,
     (await get('/api/account/me', admin.cookies)).body.mayDownload,
