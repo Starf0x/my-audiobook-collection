@@ -39,6 +39,48 @@ project shares.
 
 ## In the app
 
+### A second three-pass bug hunt (2.15.183)
+
+Nine more faults, found by reading the routes, the Music Assistant face, the
+trash and the scan again. Each says what it cost.
+
+* **A requested book that arrived by import stayed requested.** Open requests
+  were only matched after a full scan, but a requested book usually comes in
+  through Import (or *File it* from the skipped list). The asker was not told
+  and the book was not hearted until somebody ran a scan. Both routes match
+  the new book against the open requests now.
+* **A download with no files was still logged.** `/api/download` wrote the
+  download, and told Discord, before it looked for the files, so a book with
+  none on disk showed up as taken while the reader got a 404. Checked in
+  `tests/accounts.mjs`, red on the old code.
+* **Changing book never said the first one stopped.** The player switches
+  books without a pause event, so Discord showed two books started and neither
+  stopped. The server now says the first one stopped. Checked in
+  `tests/accounts.mjs`, red on the old code.
+* **Music Assistant's places sorted as newer than everything else.** It wrote
+  `updated` as an ISO string where every other writer uses `datetime('now')`,
+  and lists sort on that text: a `T` sorts after a space, so a place Music
+  Assistant kept counted as newer than any other place kept the same day.
+  That reordered Continue listening and could make Home Assistant's
+  `continue.m3u` play the wrong book. It writes the same format now (and a
+  `started` date), and the old rows are converted once at startup. Going the
+  other way, SQLite's timestamps were read as local time, so on a server not
+  set to UTC Music Assistant saw every place hours out.
+* **Moving a book lost its cover.** A picture beside the audio is stored by its
+  full path, and Move… or a genre change left that path pointing at the old
+  folder, so the shelf drew a placeholder. Checked in `tests/moving.mjs`, red
+  on the old code.
+* **And a rescan never fixed it.** The scan kept whatever cover the row already
+  named, even a picture beside the audio that was no longer there. A missing one
+  is dropped now, and the folder is looked at again.
+* **Filing a skipped book with *write tags* wiped its book number.** It asked
+  for series number 0 beside the series the book was in, which wrote 0 over the
+  number the scan had just read.
+* **Favourites showed no stars.** The favourites list was the one book list
+  that left `popularity_stars` out.
+* **The popularity routes sat below the error handler.** A throw there got
+  Express's own stack-trace page instead of the app's plain answer.
+
 ### :latest went back to 2.15.117 (2.15.172)
 
 `docker/metadata-action` adds `:latest` to every tag push by default

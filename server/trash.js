@@ -68,6 +68,14 @@ async function relocate(book, dest, { genre, author, series, title }) {
       inTransaction(() => {
         db.prepare('UPDATE books SET path = ?, genre = ?, author = ?, series = ?, title = ? WHERE id = ?')
           .run(dest, genre, author, series || null, title, book.id);
+        // A picture beside the audio is named by its full path, so it moves with
+        // the folder (2.15.183). Left as it was it named a file no longer there,
+        // the shelf drew a placeholder, and a rescan kept the stale name for ever.
+        const old = `file:${path.resolve(book.path)}${path.sep}`;
+        if (String(book.cover || '').startsWith(old)) {
+          db.prepare('UPDATE books SET cover = ? WHERE id = ?')
+            .run(`file:${path.join(path.resolve(dest), book.cover.slice(old.length))}`, book.id);
+        }
         // one prepared statement, not one per track: a book can hold hundreds
         const move = db.prepare('UPDATE tracks SET path = ? WHERE id = ?');
         for (const t of db.prepare('SELECT id, path FROM tracks WHERE book_id = ?').all(book.id)) {

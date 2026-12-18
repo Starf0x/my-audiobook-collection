@@ -122,6 +122,11 @@ function firstFileMeta(tags) {
 // The last catch in this file that threw its reason away. A folder that cannot
 // be listed is not "a book with no cover": it is a share that has gone, or
 // permissions that changed, and the scan has somewhere to say so.
+// A cover the row already names, unless it is a picture beside the audio that
+// has gone: moved, renamed or deleted by hand.
+const keptPicture = (cover) => !!cover
+  && (!String(cover).startsWith('file:') || fs.existsSync(String(cover).slice(5)));
+
 const localCover = (bookPath) => {
   try {
     const local = fs.readdirSync(bookPath).find((n) => COVER.test(n));
@@ -346,8 +351,10 @@ async function addBook(genre, author, series, bookPath, files = null, force = fa
       told.description || existing.description,
       // a picture inside the files wins; then whatever the book already had, so a
       // cover chosen here is not thrown away; then art that has appeared beside
-      // the audio since the last scan
-      told.cover || existing.cover || localCover(bookPath),
+      // the audio since the last scan. A picture beside the audio that is no
+      // longer there is not kept (2.15.183): it held its place for ever, and the
+      // art beside the audio now was never looked for.
+      told.cover || (keptPicture(existing.cover) ? existing.cover : null) || localCover(bookPath),
       existing.id);
     // The names its tracks were given, judged again by the rule that names them
     // now — from what is stored, without reading a file. A book scanned before

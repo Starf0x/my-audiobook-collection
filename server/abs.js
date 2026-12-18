@@ -71,7 +71,12 @@ export function listener(req) {
   return knownListener(name);
 }
 
-const ms = (iso) => (iso ? Date.parse(iso) || 0 : 0);
+// SQLite's own `datetime('now')` is UTC with no zone on it, and `Date.parse`
+// reads that shape as local time, so on a server whose clock is not UTC every
+// place the page kept came back to Music Assistant hours out (2.15.183).
+const ms = (iso) => (iso
+  ? Date.parse(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(iso) ? `${iso.replace(' ', 'T')}Z` : iso) || 0
+  : 0);
 const now = () => Date.now();
 
 // One library holding the collection. Genres are a field on a book here, not a
@@ -330,14 +335,20 @@ export function writeProgressFromWhole(user, bookId, seconds, finished) {
   // it. Only the track it landed on bounds it; any earlier one was walked past.
   const landed = tracks.find((t) => t.idx === idx)?.duration || 0;
   const position = landed ? Math.min(left, landed) : left;
-  db.prepare(`INSERT INTO progress (user, book_id, track_idx, position, updated, done, via)
-              VALUES (?, ?, ?, ?, ?, COALESCE(?, 0), 'music-assistant')
+  // `updated` in the same shape as every other writer of it (2.15.183): this
+  // wrote an ISO string where they write `datetime('now')`, and the lists sort
+  // on it as text — a 'T' sorts after a space, so any place Music Assistant kept
+  // read as newer than every place kept the same day anywhere else, and Home
+  // Assistant's continue.m3u could hand over the wrong book. `started` is set
+  // on the first place, as the page and Home Assistant do.
+  db.prepare(`INSERT INTO progress (user, book_id, track_idx, position, updated, done, via, started)
+              VALUES (?, ?, ?, ?, datetime('now'), COALESCE(?, 0), 'music-assistant', datetime('now'))
               ON CONFLICT(user, book_id) DO UPDATE SET
                 track_idx = excluded.track_idx, position = excluded.position,
                 updated = excluded.updated, via = excluded.via,
                 -- said nothing: leave the tick alone. Said something: it decides.
                 done = COALESCE(?, progress.done)`)
-    .run(user || '', bookId, idx, position, new Date().toISOString(), said, said);
+    .run(user || '', bookId, idx, position, said, said);
   // and HA hears of it within seconds, as it does of a place kept by the page (2.14.336)
   haPushSoon();
 }
